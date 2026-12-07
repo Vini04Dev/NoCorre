@@ -135,7 +135,7 @@ export function FormularioEvento({ evento, dataInicial }: { evento?: Evento; dat
             valor={descricao}
             aoMudar={setDescricao}
             opcoes={contarUsos(usadas)}
-            placeholder="Ex.: Turno na pizzaria"
+            placeholder="Ex.: Turno da noite"
             maxLength={200}
           />
           {erros.descricao && <span className="text-[11px] text-negativo">{erros.descricao}</span>}

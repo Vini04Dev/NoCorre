@@ -14,8 +14,8 @@ import { CORES_EVENTO, type CorEvento } from "@/lib/cores";
 /** Sugestões de nome, do jeito que o entregador fala, já com o tipo que combina. */
 const SUGESTOES: { nome: string; tipo: string }[] = [
   { nome: "Dinheiro em mão", tipo: "Dinheiro" },
-  { nome: "Nubank", tipo: "Conta corrente" },
-  { nome: "Caixa", tipo: "Poupança" },
+  { nome: "Conta do banco", tipo: "Conta corrente" },
+  { nome: "Poupança", tipo: "Poupança" },
   { nome: "Conta do salário", tipo: "Conta salário" },
 ];
 

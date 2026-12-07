@@ -46,6 +46,9 @@ export function doCorrePadrao(tipo: string, criadas: { nome: string; tipo: TipoC
   return criada?.do_corre ?? false;
 }
 
+/** Origens mais comuns de dinheiro fora do corre (muitos entregadores têm outra renda). */
+export const TIPOS_ENTRADA = ["Salário", "Bolsa", "Benefício", "Ajuda da família", "Venda", "Outro"];
+
 export const ROTULO_TIPO_CATEGORIA: Record<TipoCategoria, string> = {
   receita: "Receita",
   despesa: "Despesa",
