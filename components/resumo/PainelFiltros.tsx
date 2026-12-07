@@ -5,7 +5,7 @@ import { Botao } from "@/components/ui/Botao";
 import { PainelInferior } from "@/components/ui/PainelInferior";
 import { useCategorias } from "@/hooks/useCategorias";
 import { useClientes } from "@/hooks/useClientes";
-import { CATEGORIAS_PADRAO, type TipoCategoria } from "@/lib/categorias-padrao";
+import { CATEGORIAS_PADRAO, TIPOS_ENTRADA, type TipoCategoria } from "@/lib/categorias-padrao";
 import { FILTROS_VAZIOS, type Filtros } from "@/lib/filtros";
 
 type Props = {
@@ -72,7 +72,7 @@ export function PainelFiltros({ filtros, aoAplicar, aoFechar }: Props) {
         <h2 id="painel-filtros-titulo" className="text-lg font-extrabold">
           Filtrar movimentações
         </h2>
-        <button type="button" onClick={() => setRascunho(FILTROS_VAZIOS)} className="text-[13px] font-semibold text-dourado">
+        <button type="button" onClick={() => setRascunho({ ...FILTROS_VAZIOS, busca: rascunho.busca })} className="text-[13px] font-semibold text-dourado">
           Limpar
         </button>
       </div>
@@ -87,6 +87,12 @@ export function PainelFiltros({ filtros, aoAplicar, aoFechar }: Props) {
         <Chips
           rotulo="Categorias de despesa"
           opcoes={opcoesCategoria("despesa")}
+          marcados={rascunho.categorias}
+          aoMudar={(categorias) => mudar({ categorias })}
+        />
+        <Chips
+          rotulo="Outras entradas"
+          opcoes={TIPOS_ENTRADA.map((nome) => ({ valor: nome, rotulo: nome }))}
           marcados={rascunho.categorias}
           aoMudar={(categorias) => mudar({ categorias })}
         />
