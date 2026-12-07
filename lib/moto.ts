@@ -69,6 +69,12 @@ const MODELOS_COM_FOTOS = [
   { pasta: "/moto/titan150", padrao: /\b(titan|cg)\s*-?\s*150\b/i, liberado: true },
 ];
 
+/** Situação das fotos de um modelo: liberadas, só na prévia do Painel ou ainda sem fotos. */
+export function situacaoFotos(modelo: string | null | undefined): "liberado" | "previa" | "sem_fotos" {
+  const achado = MODELOS_COM_FOTOS.find((m) => m.padrao.test(modelo ?? ""));
+  return !achado ? "sem_fotos" : achado.liberado ? "liberado" : "previa";
+}
+
 /** Pasta das fotos da moto, ou null quando o modelo ainda não tem fotos (ou não foi liberado). */
 export function fotosDaMoto(modelo: string | null | undefined, previa = false) {
   const achado = MODELOS_COM_FOTOS.find((m) => m.padrao.test(modelo ?? ""));

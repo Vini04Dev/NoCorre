@@ -5,6 +5,7 @@ import { formatarBytes, type MetricasAdmin } from "@/lib/admin";
 import { AlternarMeuPlano } from "./AlternarMeuPlano";
 import { BotaoAtualizar } from "./BotaoAtualizar";
 import { TabelaCadastros } from "./TabelaCadastros";
+import { VeiculosUsuarios, type VeiculoUsuario } from "./VeiculosUsuarios";
 
 // Limites do plano gratuito do Supabase, para mostrar quanto já foi usado.
 const LIMITE_BANCO = 500 * 1024 * 1024;
@@ -183,7 +184,17 @@ function Uso({ rotulo, usado, limite, detalhe }: { rotulo: string; usado: number
 }
 
 /** Painel do sistema: usuários, uso do app e do banco. Só contagens, nenhum valor de ninguém. */
-export function TelaAdmin({ metricas, erro }: { metricas: MetricasAdmin | null; erro?: string }) {
+export function TelaAdmin({
+  metricas,
+  erro,
+  veiculos = [],
+  erroVeiculos,
+}: {
+  metricas: MetricasAdmin | null;
+  erro?: string;
+  veiculos?: VeiculoUsuario[];
+  erroVeiculos?: string;
+}) {
   return (
     <main className="flex flex-col gap-5 px-[17px] pt-[calc(env(safe-area-inset-top)+12px)] pb-4 lg:px-0 lg:pt-2">
       <CabecalhoTela
@@ -293,6 +304,10 @@ export function TelaAdmin({ metricas, erro }: { metricas: MetricasAdmin | null; 
               </div>
             </Secao>
           </div>
+
+          <Secao titulo="VEÍCULOS DOS USUÁRIOS">
+            <VeiculosUsuarios veiculos={veiculos} erro={erroVeiculos} />
+          </Secao>
 
           <Secao titulo="AVISOS DO APP">
             <div className={`${CARTAO} flex flex-col gap-2 text-xs`}>
