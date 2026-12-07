@@ -5,6 +5,7 @@ import { CarrosselMoto } from "@/components/moto/CarrosselMoto";
 import { PrimeiraVisitaMoto } from "@/components/moto/ConfigurarMoto";
 import { EmBreve } from "@/components/moto/EmBreveMoto";
 import { CabecalhoTela } from "@/components/ui/CabecalhoTela";
+import { FaixaArrastavel } from "@/components/ui/FaixaArrastavel";
 import { ehAdmin } from "@/lib/admin-servidor";
 import { COR_SITUACAO, fotosDaMoto, ROTULO_SITUACAO, type Situacao } from "@/lib/moto";
 import { buscarVeiculosUsuarios } from "@/lib/veiculos-admin";
@@ -38,7 +39,7 @@ export default async function PreviaMoto({ searchParams }: { searchParams: Promi
   const pasta = fotosDaMoto(veiculo, ano, true);
   // Quem tem a moto destas fotos (mesmo modelo e ano).
   const quemTem = veiculos.filter((v) => fotosDaMoto(v.veiculo, v.ano, true) === pasta).flatMap((v) => v.pessoas);
-  const chip = (ativo: boolean) => `rounded-full px-3 py-1.5 text-xs font-semibold ${ativo ? "bg-marinho text-white" : "border border-cinza-claro"}`;
+  const chip = (ativo: boolean) => `shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${ativo ? "bg-marinho text-white" : "border border-cinza-claro"}`;
 
   return (
     <main className="flex flex-col gap-4 px-[17px] pt-[calc(env(safe-area-inset-top)+12px)] pb-6 lg:max-w-3xl lg:px-0 lg:pt-2">
@@ -47,9 +48,9 @@ export default async function PreviaMoto({ searchParams }: { searchParams: Promi
         <PrimeiraVisitaMoto veiculo={veiculo} ano={ano} previa />
       ) : (
         <>
-          <nav aria-label="Modelo" className="flex flex-wrap gap-2">
+          <FaixaArrastavel rotulo="Modelo" className="-mx-[17px] px-[17px] pb-1 lg:mx-0 lg:px-0">
             {(Object.keys(MODELOS) as Modelo[]).map((m) => (
-              <Link key={m} href={`/admin/previa/moto?modelo=${m}`} className={chip(!escolhido && m === modelo)}>
+              <Link key={m} href={`/admin/previa/moto?modelo=${m}`} className={chip(!escolhido && m === modelo)} aria-current={!escolhido && m === modelo ? "page" : undefined}>
                 {MODELOS[m].veiculo} {MODELOS[m].ano}
               </Link>
             ))}
@@ -57,6 +58,7 @@ export default async function PreviaMoto({ searchParams }: { searchParams: Promi
               <Link
                 key={`${v.veiculo}|${v.ano ?? ""}`}
                 href={`/admin/previa/moto?veiculo=${encodeURIComponent(v.veiculo)}&ano=${v.ano ?? ""}`}
+                aria-current={escolhido === v ? "page" : undefined}
                 className={`${chip(escolhido === v)} flex items-center gap-1.5`}
               >
                 {v.veiculo} {v.ano ?? "(sem ano)"}
@@ -65,7 +67,7 @@ export default async function PreviaMoto({ searchParams }: { searchParams: Promi
                 </span>
               </Link>
             ))}
-          </nav>
+          </FaixaArrastavel>
           {erro && <p className="text-xs text-negativo">Não deu para ler os veículos das pessoas: {erro}.</p>}
           {escolhido ? (
             <section className="flex flex-col items-center gap-3 rounded-[14px] border border-black/8 bg-white px-4 pt-4 pb-4 shadow-cartao">
