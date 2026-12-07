@@ -26,7 +26,7 @@ type Formato = "pdf" | "xlsx" | "csv";
 const CONTEUDOS: { valor: Conteudo; titulo: string; texto: string }[] = [
   { valor: "extrato", titulo: "Extrato", texto: "Receitas, despesas e outras entradas, linha por linha." },
   { valor: "relatorio", titulo: "Relatório", texto: "Resumo do período: recebido, despesas, saldo e por cliente." },
-  { valor: "copia", titulo: "Cópia de tudo", texto: "Todos os seus dados, para guardar ou trazer de volta depois." },
+  { valor: "copia", titulo: "Cópia de tudo", texto: "Todos os seus dados, para guardar num lugar seguro." },
 ];
 
 const FORMATOS: { valor: Formato; titulo: string; texto: string; d: string; pro: boolean }[] = [
@@ -161,7 +161,7 @@ export function Exportar() {
         <p className="font-bold">O arquivo vai ter</p>
         <p className="text-cinza-escuro">
           {copia
-            ? "Clientes, categorias, receitas, despesas, outras entradas, carteiras, contas do mês, metas, agenda e moto. Ao trazer de volta, entram clientes, categorias e lançamentos."
+            ? "Clientes, categorias, receitas, despesas, outras entradas, carteiras, contas do mês, metas, agenda e moto."
             : !contagem
               ? "Contando os lançamentos..."
               : conteudo === "relatorio"

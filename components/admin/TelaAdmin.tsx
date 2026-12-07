@@ -266,6 +266,7 @@ export function TelaAdmin({ metricas, erro }: { metricas: MetricasAdmin | null; 
                 { href: "/?aviso=primeiro-uso", rotulo: "Aviso de primeiro cliente", quando: "abre no Início enquanto não há cliente" },
                 { href: "/?aviso=vencimento", rotulo: "Notificações", quando: "sininho do Início com contas, compromisso, entregas a receber e moto" },
                 { href: "/admin/previa/moto", rotulo: "Saúde da moto (modelos)", quando: "fotos de cada moto, inclusive as ainda não liberadas, e a primeira visita" },
+                { href: "/?aviso=natal", rotulo: "Feliz Natal", quando: "abre sozinho no dia 25 de dezembro, uma vez por aparelho" },
                 { href: "/?enfeite=natal", rotulo: "Enfeites de Natal", quando: "sozinhos no tema Clássico, de 1 a 26 de dezembro" },
                 { href: "/perfil/dados", rotulo: "Exportar e importar", quando: "Perfil › Configurações › Exportar e importar" },
                 { href: "/admin/previa/confirmacao", rotulo: "Confirme seu email", quando: "logo depois de criar a conta" },

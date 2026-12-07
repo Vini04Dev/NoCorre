@@ -9,7 +9,8 @@ export type Aviso =
   | "primeiro-uso"
   | "pro"
   | "convite-pro"
-  | "moto";
+  | "moto"
+  | "natal";
 
 /**
  * `?aviso=novidades` ou `?aviso=primeiro-uso` no endereço abre o aviso na hora,
