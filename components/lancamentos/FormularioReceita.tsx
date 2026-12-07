@@ -157,6 +157,7 @@ export function FormularioReceita({ receita, dataInicial }: { receita?: Receita;
           value={observacao}
           onChange={(evento) => setObservacao(evento.target.value)}
           placeholder="Ex.: entrega no bairro Centro"
+          maxLength={200}
         />
       </div>
 
