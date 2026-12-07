@@ -111,6 +111,7 @@ export function FormularioCliente({ cliente }: { cliente?: Cliente }) {
           value={observacao}
           onChange={(evento) => setObservacao(evento.target.value)}
           placeholder="Ex.: acerto toda segunda-feira"
+          maxLength={200}
         />
       </div>
 

@@ -130,6 +130,7 @@ export function FormularioDespesa({ despesa, contaInicial, fixa, dataInicial }: 
             if (usada) setCategoria(usada);
           }}
           placeholder={conta ? conta.nome : "Ex.: Gasolina"}
+          maxLength={200}
         />
         {!conta && <CampoCategoria tipo="despesa" valor={categoria} aoMudar={setCategoria} erro={erros.categoria} />}
         <CampoTipoGasto doCorre={doCorre} aoMudar={setDoCorreEscolhido} />

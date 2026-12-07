@@ -60,7 +60,7 @@ ficam em `auth.users`).
 | `veiculo`        | `varchar(60)` | opcional                                            |
 | `ano_veiculo`    | `smallint`    | opcional, `check` entre 1950 e 2100                 |
 | `placa`          | `varchar(10)` | opcional                                            |
-| `foto`           | `text`        | opcional, caminho no bucket `fotos-perfil`          |
+| `foto`           | `text`        | opcional, até 200 letras, caminho no `fotos-perfil`|
 | `plano`          | `plano_conta` | not null, default `gratis`; só o servidor altera    |
 | `carteiras_visiveis` | `uuid[]`  | opcional; carteiras que contam no Início e no Resumo (vazio = todas). Ids de carteiras arquivadas ou excluídas são ignorados pelo app. Migration `20261120090000_carteiras_visiveis` |
 | `created_at`     | `timestamptz` | default `now()`                                     |
@@ -86,8 +86,8 @@ app antes da chamada.
 | `nome`       | `varchar(100)` | not null                                |
 | `tipo`       | `tipo_cliente` | not null                                |
 | `telefone`   | `varchar(20)`  | opcional                                |
-| `foto`       | `text`         | opcional, caminho do arquivo no Storage |
-| `observacao` | `text`         | opcional                                |
+| `foto`       | `text`         | opcional, até 200 letras, caminho no Storage |
+| `observacao` | `text`         | opcional, até 200 letras                 |
 | `created_at` | `timestamptz`  |                                         |
 
 `unique (id, usuario_id)` existe só para servir de alvo da FK composta de
@@ -116,7 +116,7 @@ Entregas, corridas, gorjetas: tudo o que entra de dinheiro.
 | `valor_total`      | `numeric(12,2)`    | **generated**: `quantidade * valor_unitario`        |
 | `status_pagamento` | `status_pagamento` | not null, default `pago`                            |
 | `forma_pagamento`  | `forma_pagamento`  | opcional                                            |
-| `observacao`       | `text`             | opcional                                            |
+| `observacao`       | `text`             | opcional, até 200 letras                            |
 | `created_at`       | `timestamptz`      |                                                     |
 
 - FK composta `(cliente_id, usuario_id) references clientes (id, usuario_id) on delete no action`.
@@ -133,7 +133,7 @@ Entregas, corridas, gorjetas: tudo o que entra de dinheiro.
 | `quantidade`     | `integer`       | not null, default 1, `> 0`                      |
 | `valor_unitario` | `numeric(10,2)` | not null, `>= 0`                                |
 | `valor_total`    | `numeric(12,2)` | **generated**: `quantidade * valor_unitario`    |
-| `observacao`     | `text`          | opcional                                        |
+| `observacao`     | `text`          | opcional, até 200 letras                        |
 | `meta_id`        | `uuid`          | opcional, conta a pagar que esta despesa abate  |
 | `created_at`     | `timestamptz`   |                                                 |
 
