@@ -2,15 +2,16 @@
 
 import { useMemo, useRef, useState } from "react";
 import { ConferirGrupos } from "./ConferirGrupos";
+import { EscolherColunas } from "./EscolherColunas";
 import { ImportacoesFeitas } from "./ImportacoesFeitas";
-import { CAMPO, CARTAO, ICONE, Icone } from "@/components/exportar/partes";
+import { CARTAO, ICONE, Icone } from "@/components/exportar/partes";
 import { AvisoErro } from "@/components/ui/AvisoErro";
 import { Botao } from "@/components/ui/Botao";
 import { useCategorias } from "@/hooks/useCategorias";
 import { useClientes } from "@/hooks/useClientes";
 import { chavesExistentes, useGravarImportacao } from "@/hooks/useImportacoes";
 import { ehOfx, lerOfx } from "@/lib/arquivos/ofx";
-import { dataHoraTexto, decodificarTexto, escreverXlsx, lerCsv, lerXlsx, type Tabela } from "@/lib/arquivos/planilha";
+import { decodificarTexto, escreverXlsx, lerCsv, lerXlsx, type Tabela } from "@/lib/arquivos/planilha";
 import { CATEGORIAS_PADRAO, TIPOS_ENTRADA, doCorrePadrao } from "@/lib/categorias-padrao";
 import { entregarArquivo, TIPO_XLSX } from "@/lib/compartilhar";
 import { ehCopia, lerCopia, type CopiaLida } from "@/lib/copia";
@@ -21,12 +22,9 @@ import {
   chaveRepetido,
   cortar,
   interpretar,
-  mapeamentoCompleto,
   montarRegistros,
   normalizar,
-  ROTULO_CAMPO,
   sugerirMapeamento,
-  type Campo,
   type Contexto,
   type Grupo,
   type Item,
@@ -43,8 +41,6 @@ type Fonte =
   | { tipo: "planilha"; nome: string; tabela: Tabela; cabecalho: number }
   | { tipo: "ofx"; nome: string; itens: Item[] }
   | { tipo: "copia"; nome: string; copia: CopiaLida };
-
-const CAMPOS: Campo[] = ["data", "valor", "tipo", "descricao", "categoria", "cliente", "detalhes", "entra", "sai", "ignorar"];
 
 /** Chave do mapeamento salvo: o mesmo cabeçalho (o mesmo app) usa o mesmo mapeamento da última vez. */
 const chaveMapa = (cabecalho: string[]) => `nocorre:importar:mapa:${cabecalho.map(normalizar).join("|").slice(0, 300)}`;
@@ -78,15 +74,6 @@ async function lerArquivo(arquivo: File): Promise<Fonte> {
   const tabela = lerCsv(texto);
   if (tabela.length < 2) throw new Error("A planilha está vazia ou tem só o cabeçalho.");
   return { tipo: "planilha", nome: arquivo.name, tabela, cabecalho: acharCabecalho(tabela) };
-}
-
-/** Exemplo de uma coluna: o primeiro valor preenchido abaixo do cabeçalho. */
-function exemplo(tabela: Tabela, inicio: number, coluna: number) {
-  for (const linha of tabela.slice(inicio, inicio + 6)) {
-    const v = linha[coluna];
-    if (v !== null && v !== undefined && String(v).trim()) return v instanceof Date ? dataHoraTexto(v) : String(v).slice(0, 40);
-  }
-  return "";
 }
 
 /**
@@ -246,7 +233,6 @@ export function Importar() {
   }
 
   const indice = PASSOS.indexOf(passo);
-  const cabecalho = fonte?.tipo === "planilha" ? (fonte.tabela[fonte.cabecalho] ?? []).map((c) => String(c ?? "")) : [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -294,53 +280,17 @@ export function Importar() {
       )}
 
       {passo === "Colunas" && fonte?.tipo === "planilha" && (
-        <>
-          <div className={`${CARTAO} flex flex-col gap-1 text-xs`}>
-            <p className="font-bold">{molde ? `Reconhecemos o formato do ${molde}.` : "Diga o que é cada coluna."}</p>
-            <p className="text-cinza-escuro">
-              {fonte.nome} · {fonte.tabela.length - fonte.cabecalho - 1} linhas. Data e valor são obrigatórios. Colunas em &quot;Não usar&quot; ficam de fora.
-            </p>
-          </div>
-          <ul className="flex flex-col gap-2">
-            {cabecalho.map((nome, coluna) => (
-              <li key={coluna} className={`${CARTAO} flex items-center gap-3 py-2.5 text-xs`}>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-semibold">{nome || `Coluna ${coluna + 1}`}</span>
-                  <span className="truncate text-[11px] text-cinza-escuro">{exemplo(fonte.tabela, fonte.cabecalho + 1, coluna) || "(vazia)"}</span>
-                </span>
-                <select
-                  aria-label={`O que é a coluna ${nome || coluna + 1}`}
-                  value={mapeamento[coluna] ?? "ignorar"}
-                  onChange={(e) => {
-                    const campo = e.target.value as Campo;
-                    // Cada campo vale para uma coluna só: a anterior volta para "Não usar".
-                    const novo: Mapeamento = Object.fromEntries(
-                      Object.entries(mapeamento).map(([c, v]) => [c, v === campo && campo !== "ignorar" ? "ignorar" : v]),
-                    );
-                    novo[coluna] = campo;
-                    setMapeamento(novo);
-                  }}
-                  className={`${CAMPO} w-40 shrink-0`}
-                >
-                  {CAMPOS.map((c) => (
-                    <option key={c} value={c}>
-                      {ROTULO_CAMPO[c]}
-                    </option>
-                  ))}
-                </select>
-              </li>
-            ))}
-          </ul>
-          {!mapeamentoCompleto(mapeamento) && <p className="text-xs text-pendente">Falta dizer qual coluna é a data e qual é o valor.</p>}
-          <div className="grid grid-cols-2 gap-2.5">
-            <Botao variante="contorno" onClick={recomecar}>
-              Voltar
-            </Botao>
-            <Botao onClick={confirmarColunas} disabled={!mapeamentoCompleto(mapeamento) || lendo}>
-              {lendo ? "Lendo..." : "Continuar"}
-            </Botao>
-          </div>
-        </>
+        <EscolherColunas
+          nome={fonte.nome}
+          tabela={fonte.tabela}
+          cabecalho={fonte.cabecalho}
+          mapeamento={mapeamento}
+          molde={molde}
+          lendo={lendo}
+          aoMudar={setMapeamento}
+          aoVoltar={recomecar}
+          aoContinuar={confirmarColunas}
+        />
       )}
 
       {passo === "Conferir" && fonte && (
