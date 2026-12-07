@@ -299,7 +299,7 @@ function acharNome(lista: string[], nome: string) {
   return alvo ? lista.find((n) => normalizar(n) === alvo) : undefined;
 }
 
-/** Cliente cujo nome aparece na descrição (ou o contrário), ex.: nota "Gorjeta Manjares" → cliente "Manjares Pizzaria". */
+/** Cliente cujo nome aparece na descrição (ou o contrário), ex.: nota "Gorjeta Central" → cliente "Pizzaria Central". */
 export function clienteNaDescricao(descricao: string, clientes: { id: string; nome: string }[]) {
   const d = normalizar(descricao);
   if (d.length < 3) return undefined;
@@ -358,7 +358,7 @@ function destinoSugerido(item: Item, nome: string, ctx: Contexto): { destino: De
   // Coluna de cliente com um nome cadastrado: receita do corre desse cliente.
   const pelaColuna = item.cliente ? ctx.clientes.find((c) => normalizar(c.nome) === normalizar(item.cliente!)) : undefined;
   if (pelaColuna) return { destino: "receita", clienteId: pelaColuna.id };
-  // Nome de cliente na descrição: é dinheiro do corre (ex.: "Manjares" lançado como "Extra").
+  // Nome de cliente na descrição: é dinheiro do corre (ex.: "Pizzaria Central" lançado como "Extra").
   const cliente = clienteNaDescricao(item.descricao, ctx.clientes);
   if (cliente) return { destino: "receita", clienteId: cliente.id };
   if (acharNome(ctx.categoriasReceita, item.categoria)) {
@@ -396,7 +396,7 @@ export type Registros = {
 
 /**
  * Categoria da receita do corre: a do grupo, se for uma categoria de receita
- * do app; senão uma que apareça na descrição ("Gorjeta Manjares" → Gorjeta);
+ * do app; senão uma que apareça na descrição ("Gorjeta Central" → Gorjeta);
  * senão Entrega. Assim "Extra" de outro app não vira categoria nova à toa.
  */
 function tipoReceita(nome: string, descricao: string, categorias: string[]) {
