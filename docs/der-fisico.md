@@ -408,6 +408,19 @@ Migration `20261111120000_saude_moto`.
   public.moto_quilometragem;` e `supabase migration repair --status reverted
   20261111120000`.
 
+## Importações
+
+Migration `20261208090000_importacoes.sql`. `receitas`, `despesas` e
+`entradas` ganham `importacao_id uuid` (opcional, com índice parcial). Cada
+importação (Perfil › Exportar e importar) gera um uuid no aparelho e grava em
+todas as linhas que trouxe; desfazer apaga as linhas com aquela marca.
+Lançamento feito no app fica com `null`. Sem política nova: as de cada tabela
+já limitam ao dono.
+
+- **Para desfazer:** `alter table public.receitas drop column importacao_id;`
+  (o mesmo em `despesas` e `entradas`) e `supabase migration repair --status
+  reverted 20261208090000`.
+
 ## Segurança (RLS)
 
 Todas as tabelas têm RLS ligada e quatro políticas (select, insert, update,

@@ -308,3 +308,25 @@ html[data-enfeite="natal"] .casca-app .natal-folga {
     top: 62%;
   }
 }
+
+/*
+ * Impressão (PDF do Exportar): só a área montada para imprimir aparece. Ela
+ * fica fora da tela no uso normal e é filha direta do body (portal).
+ */
+.area-impressao {
+  display: none;
+}
+@media print {
+  body > *:not(.area-impressao) {
+    display: none !important;
+  }
+  .area-impressao {
+    display: block;
+    background: white;
+    color: black;
+    padding: 0;
+  }
+  @page {
+    margin: 14mm;
+  }
+}

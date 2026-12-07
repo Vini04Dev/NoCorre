@@ -1,9 +1,7 @@
-# Exportar e importar (desenho)
+# Exportar e importar
 
-Proposta do módulo de exportar e importar dados. **Nada está implementado**:
-existe só um desenho navegável, sem função, no Painel do sistema
-(`/admin/previa/exportar`). Este arquivo registra o que a pesquisa mostrou e as
-decisões que faltam.
+Módulo implementado em **Perfil › Exportar e importar** (`/perfil/dados`).
+Este arquivo registra a pesquisa, como o módulo funciona e as decisões tomadas.
 
 ## O que os outros apps fazem
 
@@ -150,30 +148,36 @@ O que o arquivo ensinou:
   conhecidas; usar a versão corrigida, do site oficial, ou outra leitora
   mantida. Combinar antes de instalar.
 
-## Como seria feito (proposta técnica)
+## Como foi feito
 
-- **Tudo no aparelho**: gerar e ler arquivos no navegador, sem custo de
-  servidor. A gravação passa pela RLS, como qualquer lançamento.
-- **CSV**: escrito à mão, com ponto e vírgula e vírgula decimal (o Excel em
-  português abre direto).
-- **PDF**: página de impressão própria (`window.print` com CSS de impressão),
-  sem biblioteca.
-- **Excel e OFX**: precisam de biblioteca nova para ler e escrever `.xlsx` e de
-  um leitor de OFX. Dependência nova só entra depois de combinada.
-- **Desfazer importação**: exige marcar os lançamentos de cada importação (uma
-  coluna nova nas tabelas de lançamentos). Mudança de schema: propor e
-  atualizar `docs/der-fisico.md` antes.
-- **Repetidos**: comparar data, valor e descrição; no OFX, usar também o
-  identificador da transação que o banco manda.
+- **Tudo no aparelho**: os arquivos são gerados e lidos no navegador, sem custo
+  de servidor e sem dependência nova. A gravação passa pela RLS, como qualquer
+  lançamento.
+- **Arquivos** (`lib/arquivos/`): `.xlsx` lido e escrito com um zip próprio
+  (`DecompressionStream` para ler, zip sem compressão para escrever) e leitura
+  do XML por expressão regular; CSV com ponto e vírgula, vírgula decimal e BOM;
+  OFX lido pelas marcas `<STMTTRN>`. O `.xls` antigo é recusado com aviso
+  para salvar como `.xlsx` ou CSV. Texto que começa com `= + - @` ganha
+  apóstrofo na exportação (proteção contra fórmula).
+- **PDF**: página de impressão própria (`window.print` com CSS de impressão,
+  `Impressao.tsx`), sem biblioteca.
+- **Cópia de tudo**: JSON com 12 tabelas, sem `usuario_id`. Ao trazer de
+  volta, entram clientes, categorias e lançamentos.
+- **Importar** (`lib/importar.ts`): reconhece as colunas (molde do Money
+  Manager ou escolha manual, guardada no aparelho), agrupa por categoria e
+  sentido e deixa a pessoa dizer para onde cada grupo vai (receita do corre,
+  outra entrada, despesa do corre, despesa pessoal ou ignorar), com ajuste por
+  descrição. Receita sem cliente bloqueia o botão até escolher um.
+- **Repetidos**: mesma data (dia), mesmo valor em centavos e mesma descrição
+  normalizada ficam de fora sozinhos.
+- **Desfazer importação**: coluna `importacao_id` em receitas, despesas e
+  entradas (migration `20261208090000_importacoes.sql`). A gravação vai em
+  lotes de 200 e, se falhar no meio, apaga o que já entrou.
+- **Limites**: 5 MB por arquivo e 5000 linhas.
 
-## Decisões em aberto
+## Decisões tomadas
 
-1. **Grátis ou Pro?** A landing já prometeu "Exportar relatórios" no Pro.
-   Sugestão: CSV do extrato grátis (os dados são da pessoa); PDF, Excel e
-   importação no Pro.
-2. **Onde fica no app**: sugestão de entrada em Perfil ("Exportar e importar")
-   e um atalho "Exportar" nos Relatórios, já com o período da tela.
-3. **Extrato do banco (OFX)**: entra na primeira versão ou depois? É o que mais
-   exige cuidado com repetidos e com o que é do corre ou pessoal.
-4. **PDF de comprovação de renda**: mostrar só o que foi recebido (por cliente
-   e por mês) ou também as despesas?
+1. **Grátis ou Pro**: CSV e cópia de tudo são grátis (os dados são da pessoa);
+   Excel e PDF são do Pro. Importar é grátis.
+2. **Onde fica**: Perfil › Exportar e importar.
+3. **OFX**: entra já na primeira versão, com o mesmo fluxo de conferência.
