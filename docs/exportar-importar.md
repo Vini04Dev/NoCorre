@@ -94,6 +94,42 @@ não lê "o app X": lê esses formatos e descobre as colunas.
   `.mmbak` do Money Manager é um banco SQLite inteiro). Dá para ler, mas não
   compensa: a exportação em Excel do próprio app traz o mesmo.
 
+### Molde: Money Manager (Realbyte)
+
+Conferido num arquivo real exportado pelo app (Excel, uma aba "Money
+Manager", uma linha por lançamento, cabeçalho na primeira linha):
+
+| Coluna | O que traz | Uso no No Corre! |
+|---|---|---|
+| Dia | data e hora como número do Excel (formato `dd/MM/yyyy HH:mm:ss`) | `data_hora`, no fuso do aparelho |
+| Conta (1ª) | nome da conta no app (ex.: "Minha Carteira") | carteira, se a pessoa quiser casar; senão a principal |
+| Categoria | texto com emoji na frente (ex.: "🍜 Alimentação") | categoria, sem o emoji; casa com as do app quando o nome bate |
+| Subcategoria, Etiqueta | quase sempre vazias | ignoradas |
+| Nota | descrição curta | descrição da despesa / da outra entrada; na receita, pista do cliente |
+| BRL | valor em número, sempre positivo | valor |
+| Receita/Despesa | "Receita" ou "Despesa" | tipo da linha |
+| Detalhes | texto extra, raro | junta na observação |
+| Montante, Moeda, Conta (2ª) | repetem o valor (como texto e número) e a moeda | ignoradas |
+
+O que o arquivo ensinou:
+
+- **O cabeçalho repete "Conta"** (a segunda é o valor). O leitor precisa ir
+  pela posição e pelo conteúdo, não só pelo nome da coluna.
+- **Valor sempre positivo**: o tipo vem da coluna Receita/Despesa, não do
+  sinal.
+- **Categorias com emoji**: tirar o emoji antes de comparar ("🚖 Transporte"
+  vira "Transporte"). Categorias que não existem no app são criadas, com
+  confirmação.
+- **Receita do corre escondida na nota**: entregas aparecem como categoria
+  genérica de receita ("Extra") com o nome do estabelecimento na nota. Se a
+  nota bate com um cliente cadastrado, a linha vira receita do corre com esse
+  cliente (sugerido, a pessoa confirma); o resto vira outra entrada.
+- **Nome do arquivo não é o período**: o arquivo dizia o ano todo, mas os
+  lançamentos cobriam só alguns meses. A conferência mostra o período real.
+- **Gasolina da moto e do carro** vêm na mesma categoria: na conferência, a
+  pessoa pode marcar quais despesas são do corre e quais são pessoais, por
+  descrição ("Gasolina Moto" do corre, "Gasolina Carro" pessoal).
+
 ### Segurança na importação
 
 - O arquivo é lido no aparelho como **texto**, nunca executado. Fórmulas de
