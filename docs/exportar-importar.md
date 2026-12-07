@@ -64,6 +64,56 @@ Quatro passos, com barra de progresso, e nada é gravado antes do terceiro:
    escolhe um cliente para as receitas que vierem sem.
 4. **Pronto**: quantos entraram e a opção de desfazer a importação inteira.
 
+## Importar de qualquer app
+
+Não existe um formato único entre apps de finanças, mas quase todos exportam
+para **planilha** (CSV ou Excel) e os bancos para **OFX**. Então a importação
+não lê "o app X": lê esses formatos e descobre as colunas.
+
+- **Leitores**: CSV (separador vírgula, ponto e vírgula ou tab, detectado
+  sozinho; texto em UTF-8 ou no padrão antigo do Excel), Excel (.xlsx/.xls) e
+  OFX. Isso cobre o Money Manager (exporta Excel com Data, Conta, Categoria,
+  Nota, Valor e Receita/Despesa), Mobills, Organizze, Minhas Finanças,
+  planilhas feitas à mão e extratos de banco.
+- **Moldes prontos**: para os apps mais usados pelo pessoal (começando pelo
+  Money Manager), um molde já sabe o nome das colunas e como o app marca
+  receita e despesa. Arquivo de app sem molde cai no mapeamento manual.
+- **Mapeamento manual**: a pessoa diz qual coluna é a data, o valor, a
+  descrição e a categoria, e como saber se é receita ou despesa (coluna de
+  tipo, sinal do valor ou duas colunas). O app lembra o mapeamento para a
+  próxima vez.
+- **Entendendo os valores**: datas em dd/mm/aaaa, aaaa-mm-dd e com hora;
+  valores com vírgula ou ponto decimal, "R$", sinal negativo ou entre
+  parênteses. Linha que não dá para entender vai para "com erro", nunca entra
+  pela metade.
+- **Para onde vai cada linha**: despesa vira despesa (categoria do arquivo
+  vira categoria do app, criando se precisar); entrada vira **outra entrada**
+  por padrão, porque o app de origem não sabe o que é corre. A pessoa pode
+  marcar um grupo como receita do corre e escolher o cliente.
+- **Fora do alcance**: cópias de segurança fechadas de cada app (ex.: o
+  `.mmbak` do Money Manager é um banco SQLite inteiro). Dá para ler, mas não
+  compensa: a exportação em Excel do próprio app traz o mesmo.
+
+### Segurança na importação
+
+- O arquivo é lido no aparelho como **texto**, nunca executado. Fórmulas de
+  planilha não são calculadas, só o valor salvo é lido.
+- Limites antes de ler: tamanho do arquivo (ex.: 5 MB) e de linhas (ex.:
+  5.000 por vez), contra arquivo gigante ou "bomba" de compressão no .xlsx.
+- Cada campo passa pelas mesmas regras do formulário (tamanho, data válida,
+  valor positivo e com teto) antes de ir para o banco.
+- A gravação usa o cliente do Supabase, que manda os dados separados do
+  comando (sem como virar SQL), e passa pela RLS: só grava na conta de quem
+  importou.
+- Na tela, todo texto vindo do arquivo é mostrado como texto (o React escapa
+  HTML), então `<script>` em uma descrição aparece escrito, não roda.
+- **Exportar CSV/Excel**: célula que começa com `=`, `+`, `-`, `@` ou tab
+  ganha um apóstrofo na frente, para o Excel não executar fórmula escondida
+  numa descrição ("injeção de fórmula").
+- Biblioteca de Excel: a versão do SheetJS no npm (0.18.5) tem falhas
+  conhecidas; usar a versão corrigida, do site oficial, ou outra leitora
+  mantida. Combinar antes de instalar.
+
 ## Como seria feito (proposta técnica)
 
 - **Tudo no aparelho**: gerar e ler arquivos no navegador, sem custo de
