@@ -26,10 +26,12 @@ export async function GET(request: NextRequest) {
     confirmado = !error;
   }
 
-  // "proximo" vem do link de recuperação de senha. Só caminhos internos, para o
-  // link não poder mandar a pessoa para outro site.
+  // "proximo" vem do link de recuperação de senha. Só caminhos deste site, para o
+  // link não poder mandar a pessoa para outro: "/\\site.com" começa com "/", mas o
+  // navegador lê como "//site.com". Por isso a conferência é pela origem já resolvida.
   const proximo = parametros.get("proximo");
-  const interno = proximo?.startsWith("/") && !proximo.startsWith("//") ? proximo : "/";
+  const resolvido = proximo ? new URL(proximo, request.url) : null;
+  const interno = resolvido?.origin === request.nextUrl.origin ? resolvido.pathname + resolvido.search : "/";
   const destino = confirmado ? interno : "/entrar?erro=confirmacao";
   return NextResponse.redirect(new URL(destino, request.url));
 }

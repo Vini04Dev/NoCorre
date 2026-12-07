@@ -41,7 +41,9 @@ export function AlternarMeuPlano() {
             {carregando ? "–" : ehPro ? "Pro" : "Grátis"}
           </span>
         </span>
+        {/* Mesmo caso do plano acima: o servidor não sabe o plano que o navegador já tem em cache. */}
         <button
+          suppressHydrationWarning
           type="button"
           onClick={alternar}
           disabled={carregando || enviando}
