@@ -267,7 +267,7 @@ export function TelaAdmin({ metricas, erro }: { metricas: MetricasAdmin | null; 
                 { href: "/?aviso=vencimento", rotulo: "Notificações", quando: "sininho do Início com contas, compromisso, entregas a receber e moto" },
                 { href: "/admin/previa/moto", rotulo: "Saúde da moto (modelos)", quando: "fotos de cada moto, inclusive as ainda não liberadas, e a primeira visita" },
                 { href: "/?enfeite=natal", rotulo: "Enfeites de Natal", quando: "sozinhos no tema Clássico, de 1 a 26 de dezembro" },
-                { href: "/admin/previa/exportar", rotulo: "Exportar e importar (desenho)", quando: "módulo ainda sem função, para discutir o fluxo" },
+                { href: "/perfil/dados", rotulo: "Exportar e importar", quando: "Perfil › Configurações › Exportar e importar" },
                 { href: "/admin/previa/confirmacao", rotulo: "Confirme seu email", quando: "logo depois de criar a conta" },
                 { href: "/admin/previa/erro", rotulo: "Algo deu errado", quando: "quando uma tela falha ao carregar" },
                 { href: "/endereco-que-nao-existe", rotulo: "Página não encontrada", quando: "endereço errado ou antigo" },
