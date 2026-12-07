@@ -7,14 +7,14 @@ import { PainelInferior } from "@/components/ui/PainelInferior";
 import { useAvisoForcado } from "@/hooks/useAvisoForcado";
 import { useNovidadesPendentes } from "@/hooks/useNovidades";
 import { usePerfil } from "@/hooks/usePerfil";
+import { filaSegurada, ouvirFilaAvisos } from "@/lib/fila-avisos";
 
 const chave = (ano: number) => `nocorre:natal-visto:${ano}`;
-const nada = () => () => {};
 
 /** 25 de dezembro no horário do aparelho e ainda não visto neste ano. */
 function ehHoraDoNatal() {
   const hoje = new Date();
-  if (hoje.getMonth() !== 11 || hoje.getDate() !== 25) return false;
+  if (hoje.getMonth() !== 11 || hoje.getDate() !== 25 || filaSegurada()) return false;
   try {
     return localStorage.getItem(chave(hoje.getFullYear())) !== "1";
   } catch {
@@ -35,11 +35,12 @@ function Arvore() {
 
 /**
  * Pop-up de Feliz Natal: abre sozinho no dia 25 de dezembro, uma vez por ano
- * em cada aparelho, depois do aviso de atualização (se houver). Vale para todos
- * os temas. `?aviso=natal` abre na hora para conferir (Painel do sistema).
+ * em cada aparelho, depois do aviso de atualização e do convite do Pro (se
+ * houver). Vale para todos os temas. `?aviso=natal` abre na hora para conferir
+ * (Painel do sistema).
  */
 export function AvisoNatal() {
-  const hojeEhNatal = useSyncExternalStore(nada, ehHoraDoNatal, () => false);
+  const hojeEhNatal = useSyncExternalStore(ouvirFilaAvisos, ehHoraDoNatal, () => false);
   const [novidadesPendentes] = useNovidadesPendentes();
   const [forcado, limparForcado] = useAvisoForcado("natal");
   const outraPrevia = (useSearchParams().get("aviso") ?? "natal") !== "natal";

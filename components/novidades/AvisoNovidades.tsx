@@ -10,6 +10,7 @@ import { PainelInferior } from "@/components/ui/PainelInferior";
 import { useAvisoForcado } from "@/hooks/useAvisoForcado";
 import { useNovidadesPendentes } from "@/hooks/useNovidades";
 import { usePlano } from "@/hooks/usePlano";
+import { liberarFilaAvisos, segurarFilaAvisos } from "@/lib/fila-avisos";
 import { NOTAS } from "@/lib/novidades";
 
 /**
@@ -33,6 +34,7 @@ export function AvisoNovidades() {
     const fechar = () => {
       setConvite(false);
       limparConvite();
+      liberarFilaAvisos();
     };
     return <ConvitePro aoFechar={fechar} previa={conviteForcado || ehPro} />;
   }
@@ -42,11 +44,14 @@ export function AvisoNovidades() {
 
   function confirmar() {
     if (!ciente) return;
+    const abreConvite = (!ehPro && !carregando) || forcado;
+    // Antes de marcar como vista: o próximo aviso (ex.: Natal) espera o convite fechar.
+    if (abreConvite) segurarFilaAvisos();
     marcarVistas();
     limparForcado();
     setCiente(false);
     // Na prévia (ADM, que é Pro) também abre, para conferir a sequência.
-    if ((!ehPro && !carregando) || forcado) setConvite(true);
+    if (abreConvite) setConvite(true);
   }
 
   return (
