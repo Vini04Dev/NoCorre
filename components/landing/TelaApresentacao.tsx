@@ -80,12 +80,6 @@ function BarraSuperior({ logado, t }: { logado: boolean; t: Textos }) {
             <Link href="/entrar" className="rounded-md px-2.5 py-1.5 text-[13px] font-semibold whitespace-nowrap sm:px-3.5 text-l-titulo transition hover:bg-l-tinta/10">
               {t.nav.entrar}
             </Link>
-            <Link
-              href="/cadastrar"
-              className="rounded-md bg-dourado-claro px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-marinho transition hover:bg-[#ffdd85] sm:px-4"
-            >
-              {t.nav.criarConta}
-            </Link>
           </>
         )}
         </div>
@@ -180,8 +174,8 @@ function Planos({ t }: { t: Textos }) {
                   </li>
                 ))}
               </ul>
-              <Link href="/cadastrar" className="mt-auto rounded-lg bg-marinho px-6 py-3 text-center text-sm font-bold text-white">
-                {t.planos.criarMinhaConta}
+              <Link href="/entrar" className="mt-auto rounded-lg bg-marinho px-6 py-3 text-center text-sm font-bold text-white">
+                {t.nav.entrar}
               </Link>
             </div>
           </Revelar>
@@ -269,11 +263,8 @@ function ChamadaFinal({ logado, t }: { logado: boolean; t: Textos }) {
               </Link>
             ) : (
               <>
-                <Link href="/cadastrar" className={BOTAO_PRINCIPAL}>
-                  {t.final.criarGratis}
-                </Link>
-                <Link href="/entrar" className={BOTAO_SECUNDARIO}>
-                  {t.final.jaTenho}
+                <Link href="/entrar" className={BOTAO_PRINCIPAL}>
+                  {t.nav.entrar}
                 </Link>
               </>
             )}
@@ -333,9 +324,6 @@ function Rodape({ t }: { t: Textos }) {
           <span className="font-semibold text-l-titulo">{t.rodape.acesso}</span>
           <Link href="/entrar" className="text-l-suave transition hover:text-l-titulo">
             {t.nav.entrar}
-          </Link>
-          <Link href="/cadastrar" className="text-l-suave transition hover:text-l-titulo">
-            {t.nav.criarConta}
           </Link>
           <a href={REPOSITORIO} target="_blank" rel="noreferrer" className="text-l-suave transition hover:text-l-titulo">
             GitHub

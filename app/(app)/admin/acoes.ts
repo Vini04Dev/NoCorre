@@ -1,9 +1,11 @@
 "use server";
 
+import { headers } from "next/headers";
 import type { MetricasUsuario } from "@/lib/admin";
 import { ehAdmin } from "@/lib/admin-servidor";
 import { obterClaims } from "@/lib/sessao";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -55,4 +57,43 @@ export async function definirPlano(id: string, plano: "gratis" | "pro"): Promise
   if (!supabase) return { erro: "Defina SUPABASE_SECRET_KEY no servidor." };
   const { error } = await supabase.from("perfis").update({ plano }).eq("id", id);
   return error ? { erro: error.message } : {};
+}
+
+const EMAIL = /^[^\s@<>()[\]\,;:"]{1,64}@[^\s@<>()[\]\,;:"]+\.[a-z]{2,}$/i;
+
+/**
+ * Convida uma pessoa: com o cadastro aberto desligado, só o ADM cria contas.
+ * A conta nasce com o email já confirmado e sem senha conhecida (nem o ADM
+ * sabe), e a pessoa recebe o email de "criar senha" do próprio Supabase, o
+ * mesmo fluxo do "Esqueci minha senha". Ninguém precisa trocar senha por
+ * mensagem.
+ */
+export async function convidarPessoa(nome: string, email: string): Promise<{ erro?: string }> {
+  if (!(await ehAdmin())) return { erro: "Acesso restrito à administração." };
+  const nomeLimpo = nome.trim();
+  const emailLimpo = email.trim().toLowerCase();
+  if (!nomeLimpo || nomeLimpo.length > 100) return { erro: "Informe um nome de até 100 letras." };
+  if (emailLimpo.length > 254 || !EMAIL.test(emailLimpo)) return { erro: "Email inválido." };
+  const admin = criarClienteAdmin();
+  if (!admin) return { erro: "Defina SUPABASE_SECRET_KEY no servidor." };
+
+  const criado = await admin.auth.admin.createUser({
+    email: emailLimpo,
+    email_confirm: true,
+    // Senha longa e aleatória que ninguém vê: a pessoa define a dela pelo link.
+    password: `${crypto.randomUUID()}${crypto.randomUUID()}`,
+    // O trigger criar_perfil lê esse "nome" para preencher a tabela perfis.
+    user_metadata: { nome: nomeLimpo },
+  });
+  if (criado.error) {
+    return { erro: criado.error.code === "email_exists" ? "Já existe uma conta com esse email." : criado.error.message };
+  }
+
+  const origem = (await headers()).get("origin") ?? "";
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.auth.resetPasswordForEmail(emailLimpo, {
+    redirectTo: `${origem}/auth/confirmar?proximo=/redefinir-senha`,
+  });
+  if (error) return { erro: `Conta criada, mas o email não saiu (${error.message}). Peça para a pessoa usar "Esqueci minha senha".` };
+  return {};
 }

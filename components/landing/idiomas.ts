@@ -186,7 +186,7 @@ const pt = {
   final: {
     titulo: "Bora Correr?",
     logado: "Sua conta já está aberta neste aparelho.",
-    deslogado: "Crie sua conta grátis ou entre para continuar de onde parou.",
+    deslogado: "Por enquanto o acesso é por convite. Já tem o seu? Entre para continuar de onde parou.",
     criarGratis: "Criar conta grátis",
     jaTenho: "Já tenho conta, entrar",
   },
@@ -373,7 +373,7 @@ const en: Textos = {
   final: {
     titulo: "Ready to ride?",
     logado: "Your account is already open on this device.",
-    deslogado: "Create your free account or sign in to pick up where you left off.",
+    deslogado: "Access is by invitation for now. Already have one? Sign in to pick up where you left off.",
     criarGratis: "Create free account",
     jaTenho: "I have an account, sign in",
   },
@@ -558,7 +558,7 @@ const es: Textos = {
   final: {
     titulo: "¿Salimos a rodar?",
     logado: "Tu cuenta ya está abierta en este dispositivo.",
-    deslogado: "Crea tu cuenta gratis o entra para seguir donde lo dejaste.",
+    deslogado: "Por ahora el acceso es por invitación. ¿Ya tienes la tuya? Entra para seguir donde lo dejaste.",
     criarGratis: "Crear cuenta gratis",
     jaTenho: "Ya tengo cuenta, entrar",
   },
