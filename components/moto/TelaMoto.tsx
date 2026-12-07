@@ -147,7 +147,7 @@ export function TelaMoto() {
 
   const kmAtual = quilometragem.data?.atual;
   const itens = (componentes.data ?? []).filter((c) => c.ativo);
-  if (kmAtual == null || itens.length === 0) return casca(<PrimeiraVisitaMoto veiculo={perfil?.veiculo} />);
+  if (kmAtual == null || itens.length === 0) return casca(<PrimeiraVisitaMoto veiculo={perfil?.veiculo} ano={perfil?.ano_veiculo} />);
 
   const calculados = itens.map((c) => ({ componente: c, ...desgaste(kmAtual, c.km_ultima_troca, c.intervalo_km) }));
   // Duas peças na mesma parte (ex.: freio da frente e de trás): vale a mais gasta.
@@ -159,7 +159,7 @@ export function TelaMoto() {
   const descricaoDesenho = calculados.map((i) => `${i.componente.nome}: ${ROTULO_SITUACAO[i.situacao]}`).join("; ");
   const urgentes = calculados.filter((i) => i.situacao === "trocar" || i.situacao === "vencido").length;
   const modelo = perfil?.veiculo ?? "Sua moto";
-  const pasta = fotosDaMoto(perfil?.veiculo);
+  const pasta = fotosDaMoto(perfil?.veiculo, perfil?.ano_veiculo);
 
   return casca(
     <>

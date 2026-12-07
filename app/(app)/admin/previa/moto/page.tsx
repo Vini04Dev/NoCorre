@@ -11,8 +11,8 @@ export const metadata: Metadata = { title: "Prévia: Saúde da moto | No Corre!"
 
 /** Modelos para conferir na prévia, inclusive os ainda não liberados. */
 const MODELOS = {
-  fan160: "Honda CG 160 Fan",
-  titan150: "Honda CG Titan 150 2006",
+  fan160: { veiculo: "Honda CG 160 Fan", ano: 2026 },
+  titan150: { veiculo: "Honda CG Titan 150", ano: 2006 },
 } as const;
 type Modelo = keyof typeof MODELOS;
 
@@ -26,14 +26,14 @@ export default async function PreviaMoto({ searchParams }: { searchParams: Promi
   if (!(await ehAdmin())) notFound();
   const parametros = await searchParams;
   const modelo: Modelo = parametros.modelo === "titan150" ? "titan150" : "fan160";
-  const veiculo = MODELOS[modelo];
-  const pasta = fotosDaMoto(veiculo, true);
+  const { veiculo, ano } = MODELOS[modelo];
+  const pasta = fotosDaMoto(veiculo, ano, true);
 
   return (
     <main className="flex flex-col gap-4 px-[17px] pt-[calc(env(safe-area-inset-top)+12px)] pb-6 lg:max-w-3xl lg:px-0 lg:pt-2">
       <CabecalhoTela titulo="Saúde da moto" voltarPara="/admin" tituloGrande />
       {parametros.tela === "primeira" ? (
-        <PrimeiraVisitaMoto veiculo={veiculo} previa />
+        <PrimeiraVisitaMoto veiculo={veiculo} ano={ano} previa />
       ) : (
         <>
           <nav aria-label="Modelo" className="flex gap-2">
@@ -43,7 +43,7 @@ export default async function PreviaMoto({ searchParams }: { searchParams: Promi
                 href={`/admin/previa/moto?modelo=${m}`}
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold ${m === modelo ? "bg-marinho text-white" : "border border-cinza-claro"}`}
               >
-                {MODELOS[m]}
+                {MODELOS[m].veiculo} {MODELOS[m].ano}
               </Link>
             ))}
           </nav>

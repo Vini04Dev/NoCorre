@@ -30,8 +30,8 @@ const somenteNumeros = (texto: string) => texto.replace(/\D/g, "").slice(0, 7);
 const suave = (cor: string) => `color-mix(in srgb, ${cor} 45%, var(--t-superficie, #ffffff))`;
 
 /** Fundo do popup: o esquema da tela de verdade, ainda sem dados. */
-function EsquemaMoto({ veiculo, previa }: { veiculo: string | null | undefined; previa: boolean }) {
-  const pasta = fotosDaMoto(veiculo, previa);
+function EsquemaMoto({ veiculo, ano, previa }: { veiculo: string | null | undefined; ano: number | null | undefined; previa: boolean }) {
+  const pasta = fotosDaMoto(veiculo, ano, previa);
   return (
     <div aria-hidden className="flex flex-col gap-4">
       <section className="flex flex-col items-center gap-2 rounded-[14px] border border-black/8 bg-white px-4 pt-4 pb-3 shadow-cartao">
@@ -63,7 +63,15 @@ function EsquemaMoto({ veiculo, previa }: { veiculo: string | null | undefined; 
  * da hora, em vez de achar que tudo acabou de ser trocado. `previa` (Painel do
  * sistema) percorre os passos sem salvar nada.
  */
-export function PrimeiraVisitaMoto({ veiculo, previa = false }: { veiculo: string | null | undefined; previa?: boolean }) {
+export function PrimeiraVisitaMoto({
+  veiculo,
+  ano,
+  previa = false,
+}: {
+  veiculo: string | null | undefined;
+  ano: number | null | undefined;
+  previa?: boolean;
+}) {
   const router = useRouter();
   const configurar = useConfigurarMoto();
   const [passo, setPasso] = useState(0);
@@ -88,7 +96,7 @@ export function PrimeiraVisitaMoto({ veiculo, previa = false }: { veiculo: strin
 
   return (
     <>
-      <EsquemaMoto veiculo={veiculo} previa={previa} />
+      <EsquemaMoto veiculo={veiculo} ano={ano} previa={previa} />
       <PainelInferior idTitulo="moto-titulo" aoFechar={sair} centralizado>
         <div className="flex flex-col items-center gap-2 text-center">
           <span className="grid size-14 place-items-center rounded-full bg-marinho text-dourado-claro">
