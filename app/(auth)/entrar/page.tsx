@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AbasAcesso } from "@/components/acesso/AbasAcesso";
 import { FormularioAcesso } from "@/components/acesso/FormularioAcesso";
 
 export const metadata: Metadata = { title: "Entrar | No Corre!" };
@@ -15,8 +16,8 @@ export default async function Pagina({ searchParams }: PageProps<"/entrar">) {
 
   return (
     <>
-      <h1 className="text-center text-xl font-extrabold">Entrar</h1>
-      <FormularioAcesso erroInicial={mensagem} />
+      <AbasAcesso ativa="/entrar" />
+      <FormularioAcesso modo="entrar" erroInicial={mensagem} />
     </>
   );
 }

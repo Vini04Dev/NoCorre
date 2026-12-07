@@ -3,7 +3,6 @@ import { CabecalhoTela } from "@/components/ui/CabecalhoTela";
 import { Secao } from "@/components/ui/Secao";
 import { formatarBytes, type MetricasAdmin } from "@/lib/admin";
 import { AlternarMeuPlano } from "./AlternarMeuPlano";
-import { ConvidarPessoa } from "./ConvidarPessoa";
 import { BotaoAtualizar } from "./BotaoAtualizar";
 import { TabelaCadastros } from "./TabelaCadastros";
 
@@ -156,10 +155,6 @@ export function TelaAdmin({ metricas, erro }: { metricas: MetricasAdmin | null; 
 
       <Secao titulo="MINHA CONTA">
         <AlternarMeuPlano />
-      </Secao>
-
-      <Secao titulo="ACESSO">
-        <ConvidarPessoa />
       </Secao>
 
       {(erro || !metricas) && (

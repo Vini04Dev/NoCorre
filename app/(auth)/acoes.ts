@@ -7,8 +7,12 @@ import { traduzirErroAuth } from "@/lib/supabase/erros-auth";
 
 export type EstadoAcesso = {
   erro?: string;
-  campos?: { email?: string };
+  /** Cadastro feito, aguardando o clique no link enviado para este email. */
+  emailPendente?: string;
+  campos?: { nome?: string; email?: string };
 };
+
+const SENHA_MINIMA = 6;
 
 function texto(dados: FormData, campo: string) {
   return String(dados.get(campo) ?? "").trim();
@@ -26,6 +30,42 @@ export async function entrar(_anterior: EstadoAcesso, dados: FormData): Promise<
   const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
   if (error) {
     return { erro: traduzirErroAuth(error), campos: { email } };
+  }
+
+  redirect("/");
+}
+
+export async function cadastrar(_anterior: EstadoAcesso, dados: FormData): Promise<EstadoAcesso> {
+  const nome = texto(dados, "nome");
+  const email = texto(dados, "email");
+  const senha = String(dados.get("senha") ?? "");
+  const campos = { nome, email };
+
+  if (!nome || !email || !senha) {
+    return { erro: "Preencha nome, email e senha.", campos };
+  }
+  if (senha.length < SENHA_MINIMA) {
+    return { erro: `A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`, campos };
+  }
+
+  // O link do email de confirmação volta para este mesmo endereço (local, preview
+  // ou produção), desde que ele esteja liberado nas Redirect URLs do Supabase.
+  const origem = (await headers()).get("origin") ?? "";
+
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password: senha,
+    // O trigger criar_perfil lê esse "nome" para preencher a tabela perfis.
+    options: { data: { nome }, emailRedirectTo: `${origem}/auth/confirmar` },
+  });
+  if (error) {
+    return { erro: traduzirErroAuth(error), campos };
+  }
+
+  // Com confirmação de email ligada, o Supabase não devolve sessão até o clique no link.
+  if (!data.session) {
+    return { emailPendente: email };
   }
 
   redirect("/");
