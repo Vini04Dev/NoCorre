@@ -24,6 +24,44 @@ export type Nota = {
 
 export const NOTAS: Nota[] = [
   {
+    versao: "0.0.8",
+    data: "2026-12-07",
+    titulo: "Seus dados na mão",
+    resumo: "Agora dá para tirar extrato, relatório e uma cópia de tudo do app, e o Resumo ficou mais fácil de buscar e filtrar.",
+    destaques: [
+      {
+        icone: "/icones/exportar-importar.svg",
+        titulo: "Exportar extrato e relatório",
+        texto: "Em Perfil, toque em Exportar e importar. Escolha o período e baixe ou compartilhe em CSV, que abre no Excel. No Pro, também em planilha do Excel já formatada.",
+      },
+      {
+        icone: "/icones/documento-linha.svg",
+        titulo: "PDF para comprovar renda",
+        texto: "No Pro, o extrato e o relatório saem em PDF, prontos para mostrar ou imprimir, com o recebido por cliente e as despesas por categoria.",
+      },
+      {
+        icone: "/icones/copia-linha.svg",
+        titulo: "Cópia de tudo",
+        texto: "Guarde num arquivo todos os seus dados: clientes, lançamentos, carteiras, contas, metas, agenda e moto.",
+      },
+      {
+        icone: "/icones/busca-linha.svg",
+        titulo: "Busca no Resumo",
+        texto: "Ao digitar, a busca sugere categorias, clientes e descrições. As outras entradas, como salário, também aparecem na busca e nos filtros.",
+      },
+      {
+        icone: "/icones/filtro.svg",
+        titulo: "Filtros à vista",
+        texto: "Cada filtro ligado aparece no topo do Resumo. Toque no X para tirar só aquele.",
+      },
+      {
+        icone: "/icones/lista.svg",
+        titulo: "Detalhe do lançamento mais completo",
+        texto: "Ao abrir uma despesa, você vê a carteira, a conta fixa e se o gasto é do corre ou pessoal.",
+      },
+    ],
+  },
+  {
     versao: "0.0.7",
     data: "2026-11-20",
     titulo: "Início do seu jeito",
