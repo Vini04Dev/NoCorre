@@ -171,6 +171,7 @@ export type Database = {
           data_hora: string
           do_corre: boolean
           id: string
+          importacao_id: string | null
           meta_id: string | null
           observacao: string | null
           quantidade: number
@@ -186,6 +187,7 @@ export type Database = {
           data_hora?: string
           do_corre?: boolean
           id?: string
+          importacao_id?: string | null
           meta_id?: string | null
           observacao?: string | null
           quantidade?: number
@@ -201,6 +203,7 @@ export type Database = {
           data_hora?: string
           do_corre?: boolean
           id?: string
+          importacao_id?: string | null
           meta_id?: string | null
           observacao?: string | null
           quantidade?: number
@@ -240,6 +243,7 @@ export type Database = {
           data_hora: string
           descricao: string
           id: string
+          importacao_id: string | null
           tipo: string
           usuario_id: string
           valor: number
@@ -250,6 +254,7 @@ export type Database = {
           data_hora?: string
           descricao: string
           id?: string
+          importacao_id?: string | null
           tipo: string
           usuario_id?: string
           valor: number
@@ -260,6 +265,7 @@ export type Database = {
           data_hora?: string
           descricao?: string
           id?: string
+          importacao_id?: string | null
           tipo?: string
           usuario_id?: string
           valor?: number
@@ -473,6 +479,7 @@ export type Database = {
           data_hora: string
           forma_pagamento: Database["public"]["Enums"]["forma_pagamento"] | null
           id: string
+          importacao_id: string | null
           observacao: string | null
           quantidade: number
           status_pagamento: Database["public"]["Enums"]["status_pagamento"]
@@ -490,6 +497,7 @@ export type Database = {
             | Database["public"]["Enums"]["forma_pagamento"]
             | null
           id?: string
+          importacao_id?: string | null
           observacao?: string | null
           quantidade?: number
           status_pagamento?: Database["public"]["Enums"]["status_pagamento"]
@@ -507,6 +515,7 @@ export type Database = {
             | Database["public"]["Enums"]["forma_pagamento"]
             | null
           id?: string
+          importacao_id?: string | null
           observacao?: string | null
           quantidade?: number
           status_pagamento?: Database["public"]["Enums"]["status_pagamento"]

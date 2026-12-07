@@ -9,9 +9,13 @@ import { Botao, classeBotao } from "@/components/ui/Botao";
 import { CabecalhoTela } from "@/components/ui/CabecalhoTela";
 import { NavegacaoDetalhe } from "./NavegacaoDetalhe";
 import { ConfirmarExclusao } from "@/components/ui/ConfirmarExclusao";
+import { useCarteiras } from "@/hooks/useCarteiras";
+import { useContasFixas } from "@/hooks/useContasFixas";
 import { useExcluirLancamento, useMarcarComoPago } from "@/hooks/useLancamentos";
 import { useMeta } from "@/hooks/useMetas";
 import { useDespesa, useReceita, type Despesa, type Receita } from "@/hooks/useMovimentacoes";
+import { contaComoEntrega } from "@/lib/categorias-padrao";
+import { principalEntre } from "@/lib/carteiras";
 import { dataHoraCompleta } from "@/lib/data";
 import { formatarMoeda } from "@/lib/formatar";
 
@@ -19,7 +23,14 @@ const ROTULO_FORMA = { pix: "Pix", dinheiro: "Dinheiro" } as const;
 
 type Props = { tipo: "receita"; id: string } | { tipo: "despesa"; id: string };
 
-/** Detalhe de uma receita ou despesa, com Editar, Excluir e, se pendente, Marcar como pago. */
+/**
+ * Detalhe de uma receita ou despesa, com Editar, Excluir e, se pendente, Marcar
+ * como pago. Mostra só o que ajuda a entender o lançamento: a carteira aparece
+ * para quem tem mais de uma (no plano grátis só existe a Principal, e a linha
+ * seria ruído); quantidade e valor unitário só quando há mais de um item (com
+ * um, repetiriam o total); no Fixo, que não é entrega, não aparecem. Na
+ * despesa, se é do corre ou pessoal e qual conta fixa ela pagou.
+ */
 export function DetalheLancamento(props: Props) {
   // Os dois hooks rodam sempre (regra dos hooks); só um deles tem o id certo.
   const receita = useReceita(props.tipo === "receita" ? props.id : "");
@@ -54,38 +65,59 @@ function Conteudo({ titulo, receita, despesa }: { titulo: string; receita?: Rece
   const marcarPago = useMarcarComoPago();
   const [confirmando, setConfirmando] = useState(false);
   const conta = useMeta(despesa?.meta_id ?? "").data;
+  const { data: carteiras = [] } = useCarteiras();
+  const { data: contasFixas = [] } = useContasFixas();
 
   const lancamento = (receita ?? despesa)!;
   const pendente = receita?.status_pagamento === "pendente";
   const valor = formatarMoeda(lancamento.valor_total ?? 0);
   const caminho = receita ? `/resumo/receita/${receita.id}` : `/resumo/despesa/${despesa!.id}`;
 
+  // Carteira: sem carteira (null) é a principal. Só com duas ou mais faz sentido mostrar.
+  const nomeCarteira =
+    carteiras.length > 1
+      ? (carteiras.find((c) => c.id === lancamento.carteira_id) ?? principalEntre(carteiras))?.nome
+      : undefined;
+  const contaFixa = despesa?.conta_fixa_id ? contasFixas.find((c) => c.id === despesa.conta_fixa_id) : undefined;
+  const linha = (rotulo: string, texto: string | null | undefined): [string, string][] => (texto ? [[rotulo, texto]] : []);
+  const itens = (quantidade: number, unitario: number, nome: string): [string, string][] =>
+    quantidade > 1
+      ? [
+          [nome, String(quantidade)],
+          ["Valor unitário", formatarMoeda(unitario)],
+        ]
+      : [];
+
   const linhas: [string, string][] = receita
     ? [
         ["Cliente", receita.clientes?.nome ?? "–"],
         ["Categoria", receita.tipo],
         ["Data e hora", dataHoraCompleta(new Date(receita.data_hora))],
-        ["Quantidade", String(receita.quantidade)],
-        ["Valor unitário", formatarMoeda(receita.valor_unitario)],
+        ...(contaComoEntrega(receita.tipo) ? itens(receita.quantidade, receita.valor_unitario, "Quantidade") : []),
         ["Total", valor],
-        ["Pagamento", receita.forma_pagamento ? ROTULO_FORMA[receita.forma_pagamento] : "–"],
-        ...(receita.observacao ? [["Observação", receita.observacao] as [string, string]] : []),
+        ["Pagamento", receita.forma_pagamento ? ROTULO_FORMA[receita.forma_pagamento] : "Não informado"],
+        ...linha("Carteira", nomeCarteira),
+        ...linha("Observação", receita.observacao),
       ]
     : [
         ["Descrição", despesa!.observacao || "–"],
         ["Categoria", despesa!.tipo],
+        ["Tipo de gasto", despesa!.do_corre ? "Do corre" : "Pessoal"],
         ["Data e hora", dataHoraCompleta(new Date(despesa!.data_hora))],
-        ["Quantidade", String(despesa!.quantidade)],
-        ["Valor unitário", formatarMoeda(despesa!.valor_unitario)],
+        ...itens(despesa!.quantidade, despesa!.valor_unitario, "Quantidade"),
         ["Total", valor],
-        ...(conta ? [["Conta paga", conta.nome] as [string, string]] : []),
+        ...linha("Carteira", nomeCarteira),
+        ...linha("Conta fixa", contaFixa?.descricao),
+        ...linha("Conta paga", conta?.nome),
       ];
 
   const etiqueta = receita
     ? pendente
       ? { texto: "Pendente", classe: "bg-pendente/15 text-pendente" }
       : { texto: "Recebido", classe: "bg-recebido/12 text-recebido" }
-    : { texto: "Despesa", classe: "bg-negativo/12 text-negativo" };
+    : despesa!.do_corre
+      ? { texto: "Despesa do corre", classe: "bg-negativo/12 text-negativo" }
+      : { texto: "Despesa pessoal", classe: "bg-negativo/12 text-negativo" };
 
   const mensagemExclusao = pendente
     ? `Essa receita ainda não foi paga (${valor} a receber). Excluir mesmo assim?`

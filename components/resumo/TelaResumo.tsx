@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { CartaoSaldo } from "./CartaoSaldo";
+import { BuscaResumo } from "./BuscaResumo";
 import { ListaMovimentacoes } from "./ListaMovimentacoes";
 import { PainelFiltros } from "./PainelFiltros";
 import { BotaoCarteira } from "@/components/carteiras/BotaoCarteira";
@@ -17,6 +18,7 @@ import {
   FILTROS_VAZIOS,
   montarExtrato,
   quantidadeFiltrosAtivos,
+  temFiltro,
   type FiltroRapido,
   type Filtros,
 } from "@/lib/filtros";
@@ -78,11 +80,12 @@ export function TelaResumo({ dia }: { dia?: string }) {
   const filtrosAtivos = quantidadeFiltrosAtivos(filtros);
   // Com filtro (ex.: só o iFood, vindo do ranking dos Relatórios), o cartão soma só o que está na lista.
   const { data: clientes } = useClientes();
-  const filtrado = rapido !== "pendentes" && filtrosAtivos > 0 && Boolean(dados);
+  const filtrado = rapido !== "pendentes" && temFiltro(filtros) && Boolean(dados);
   const totaisFiltro = filtrado
     ? calcularTotais(
         lista.flatMap((m) => (m.tipo === "receita" ? [m.dados] : [])),
         lista.flatMap((m) => (m.tipo === "despesa" ? [m.dados] : [])),
+        lista.flatMap((m) => (m.tipo === "entrada" ? [m.dados] : [])),
       )
     : null;
   const nomeCliente = filtros.clienteId ? clientes?.find((c) => c.id === filtros.clienteId)?.nome : undefined;
@@ -114,7 +117,12 @@ export function TelaResumo({ dia }: { dia?: string }) {
       <CartaoSaldo
         nomePeriodo={nomeDoPeriodo(periodo)}
         totais={totais}
-        filtro={totaisFiltro ? { titulo: nomeCliente ?? "Com os filtros", ...totaisFiltro } : undefined}
+        filtro={
+          totaisFiltro
+            ? // Recebido inclui as outras entradas que passaram no filtro (ex.: só "Bolsa").
+              { titulo: nomeCliente ?? "Com os filtros", ...totaisFiltro, recebidos: totaisFiltro.recebidosTotal }
+            : undefined
+        }
       />
       {/* Mesma leitura de "Todas as carteiras", só com o que passou por ela. */}
       {filtro && (
@@ -149,6 +157,8 @@ export function TelaResumo({ dia }: { dia?: string }) {
         })}
       </div>
 
+      {rapido !== "pendentes" && <BuscaResumo filtros={filtros} aoMudar={setFiltros} />}
+
       </div>
 
       <div className="flex flex-col gap-3.5 lg:pt-1">
@@ -157,7 +167,7 @@ export function TelaResumo({ dia }: { dia?: string }) {
         {rapido === "pendentes" && pendentes.data && (
           <span className="text-xs tracking-normal">{formatarMoeda(aReceber / 100)}</span>
         )}
-        {rapido !== "pendentes" && filtrosAtivos > 0 && (
+        {rapido !== "pendentes" && temFiltro(filtros) && (
           <button type="button" onClick={() => setFiltros(FILTROS_VAZIOS)} className="text-xs tracking-normal">
             Limpar filtros
           </button>
@@ -168,7 +178,11 @@ export function TelaResumo({ dia }: { dia?: string }) {
       {consulta.isError && <p className="py-6 text-center text-[13px] text-negativo">{consulta.error.message}</p>}
       {consulta.data && lista.length === 0 && (
         <p className="rounded-[14px] border border-cinza-claro bg-white py-8 text-center text-[13px] text-cinza-escuro">
-          {rapido === "pendentes" ? "Nada a receber. Tudo pago!" : "Nenhuma movimentação neste período."}
+          {rapido === "pendentes"
+            ? "Nada a receber. Tudo pago!"
+            : filtrado
+              ? "Nada encontrado com esses filtros neste período."
+              : "Nenhuma movimentação neste período."}
         </p>
       )}
       {lista.length > 0 && <ListaMovimentacoes movimentacoes={lista} />}

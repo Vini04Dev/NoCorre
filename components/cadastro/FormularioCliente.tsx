@@ -92,7 +92,7 @@ export function FormularioCliente({ cliente }: { cliente?: Cliente }) {
             setErroNome(undefined);
           }}
           maxLength={100}
-          placeholder="Ex.: Pizzaria do Zé"
+          placeholder="Ex.: Lanchonete do bairro"
           erro={erroNome}
         />
         <Alternador rotulo="Tipo" opcoes={OPCOES_TIPO} valor={tipo} aoMudar={setTipo} />
@@ -103,7 +103,7 @@ export function FormularioCliente({ cliente }: { cliente?: Cliente }) {
           inputMode="numeric"
           value={telefone}
           onChange={(evento) => setTelefone(formatarTelefone(evento.target.value))}
-          placeholder="(35) 9 9999-8888"
+          placeholder="(00) 9 0000-0000"
         />
         <CampoTexto
           rotulo="Observação"
@@ -111,6 +111,7 @@ export function FormularioCliente({ cliente }: { cliente?: Cliente }) {
           value={observacao}
           onChange={(evento) => setObservacao(evento.target.value)}
           placeholder="Ex.: acerto toda segunda-feira"
+          maxLength={200}
         />
       </div>
 

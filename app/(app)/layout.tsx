@@ -1,6 +1,7 @@
 import { BarraNavegacao } from "@/components/navegacao/BarraNavegacao";
 import { FaixaStatus } from "@/components/navegacao/FaixaStatus";
 import { MenuLateral } from "@/components/navegacao/MenuLateral";
+import { AvisoNatal } from "@/components/tema/AvisoNatal";
 import { PreviaEnfeite } from "@/components/tema/PreviaEnfeite";
 import { GuardaTema } from "@/components/tema/TelaTema";
 import { Suspense } from "react";
@@ -31,6 +32,7 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
       {/* useSearchParams (?aviso=, ?enfeite=) precisa de Suspense em volta. */}
       <Suspense>
         <AvisoNovidades />
+        <AvisoNatal />
         <PreviaEnfeite />
       </Suspense>
     </div>

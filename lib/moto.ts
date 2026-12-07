@@ -56,21 +56,37 @@ export function formatarKm(km: number) {
 }
 
 /**
- * Motos com fotos no app; as outras mostram "Em breve". O modelo vem do texto
- * livre do Perfil ("Honda CG 160 Fan", "Honda CG 150"), por isso a busca é por
- * padrão. As fotos de todas seguem o mesmo enquadramento (950 × 466, mesmos
- * ângulos), então as manchas do mapa de calor servem para todas.
+ * Motos com fotos no app; as outras mostram "Em breve". Cada conjunto de fotos
+ * vale só para o modelo E o ano em que foi feito: moto de outro ano (ou de
+ * outra versão, como Titan no lugar da Fan) pode ter outra cor, outro tanque e
+ * outras peças, então nunca recebe fotos de outra. Sem ano no Perfil, sem fotos.
+ *
+ * O modelo vem do texto livre do Perfil, por isso a busca é por padrão, com as
+ * versões que não batem excluídas. As fotos seguem o mesmo enquadramento
+ * (950 × 466, mesmos ângulos), então as manchas do mapa de calor servem para todas.
  *
  * `liberado: false` deixa o modelo só na prévia do Painel do sistema, para
  * conferir antes de aparecer para quem tem essa moto.
  */
 const MODELOS_COM_FOTOS = [
-  { pasta: "/moto/fan160", padrao: /\b(fan|cg\s*-?\s*160)\b/i, liberado: true },
-  { pasta: "/moto/titan150", padrao: /\b(titan|cg)\s*-?\s*150\b/i, liberado: true },
+  { pasta: "/moto/fan160", padrao: /\b(fan|cg)\s*-?\s*160\b/i, exceto: /\b(titan|start|cargo|bros)\b/i, anos: [2026], liberado: true },
+  { pasta: "/moto/titan150", padrao: /\b(titan|cg)\s*-?\s*150\b/i, exceto: /\b(fan|start|sport|job|cargo|ks|esd)\b/i, anos: [2006], liberado: true },
 ];
 
-/** Pasta das fotos da moto, ou null quando o modelo ainda não tem fotos (ou não foi liberado). */
-export function fotosDaMoto(modelo: string | null | undefined, previa = false) {
-  const achado = MODELOS_COM_FOTOS.find((m) => m.padrao.test(modelo ?? ""));
+function modeloComFotos(modelo: string | null | undefined, ano: number | null | undefined) {
+  const texto = modelo ?? "";
+  if (!ano) return undefined;
+  return MODELOS_COM_FOTOS.find((m) => m.padrao.test(texto) && !m.exceto.test(texto) && m.anos.includes(ano));
+}
+
+/** Situação das fotos de um modelo e ano: liberadas, só na prévia do Painel ou ainda sem fotos. */
+export function situacaoFotos(modelo: string | null | undefined, ano: number | null | undefined): "liberado" | "previa" | "sem_fotos" {
+  const achado = modeloComFotos(modelo, ano);
+  return !achado ? "sem_fotos" : achado.liberado ? "liberado" : "previa";
+}
+
+/** Pasta das fotos da moto, ou null quando o modelo e ano ainda não têm fotos (ou não foram liberados). */
+export function fotosDaMoto(modelo: string | null | undefined, ano: number | null | undefined, previa = false) {
+  const achado = modeloComFotos(modelo, ano);
   return achado && (achado.liberado || previa) ? achado.pasta : null;
 }

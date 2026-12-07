@@ -60,7 +60,7 @@ ficam em `auth.users`).
 | `veiculo`        | `varchar(60)` | opcional                                            |
 | `ano_veiculo`    | `smallint`    | opcional, `check` entre 1950 e 2100                 |
 | `placa`          | `varchar(10)` | opcional                                            |
-| `foto`           | `text`        | opcional, caminho no bucket `fotos-perfil`          |
+| `foto`           | `text`        | opcional, até 200 letras, caminho no `fotos-perfil`|
 | `plano`          | `plano_conta` | not null, default `gratis`; só o servidor altera    |
 | `carteiras_visiveis` | `uuid[]`  | opcional; carteiras que contam no Início e no Resumo (vazio = todas). Ids de carteiras arquivadas ou excluídas são ignorados pelo app. Migration `20261120090000_carteiras_visiveis` |
 | `created_at`     | `timestamptz` | default `now()`                                     |
@@ -86,8 +86,8 @@ app antes da chamada.
 | `nome`       | `varchar(100)` | not null                                |
 | `tipo`       | `tipo_cliente` | not null                                |
 | `telefone`   | `varchar(20)`  | opcional                                |
-| `foto`       | `text`         | opcional, caminho do arquivo no Storage |
-| `observacao` | `text`         | opcional                                |
+| `foto`       | `text`         | opcional, até 200 letras, caminho no Storage |
+| `observacao` | `text`         | opcional, até 200 letras                 |
 | `created_at` | `timestamptz`  |                                         |
 
 `unique (id, usuario_id)` existe só para servir de alvo da FK composta de
@@ -116,7 +116,7 @@ Entregas, corridas, gorjetas: tudo o que entra de dinheiro.
 | `valor_total`      | `numeric(12,2)`    | **generated**: `quantidade * valor_unitario`        |
 | `status_pagamento` | `status_pagamento` | not null, default `pago`                            |
 | `forma_pagamento`  | `forma_pagamento`  | opcional                                            |
-| `observacao`       | `text`             | opcional                                            |
+| `observacao`       | `text`             | opcional, até 200 letras                            |
 | `created_at`       | `timestamptz`      |                                                     |
 
 - FK composta `(cliente_id, usuario_id) references clientes (id, usuario_id) on delete no action`.
@@ -133,7 +133,7 @@ Entregas, corridas, gorjetas: tudo o que entra de dinheiro.
 | `quantidade`     | `integer`       | not null, default 1, `> 0`                      |
 | `valor_unitario` | `numeric(10,2)` | not null, `>= 0`                                |
 | `valor_total`    | `numeric(12,2)` | **generated**: `quantidade * valor_unitario`    |
-| `observacao`     | `text`          | opcional                                        |
+| `observacao`     | `text`          | opcional, até 200 letras                        |
 | `meta_id`        | `uuid`          | opcional, conta a pagar que esta despesa abate  |
 | `created_at`     | `timestamptz`   |                                                 |
 
@@ -238,7 +238,9 @@ ADM liga o Pro pelo painel do sistema (servidor, com a Secret key).
 - Neste projeto as tabelas não dão acesso automático ao `service_role`. A
   migration `20261111130000_plano_admin` libera para ele só ler `id` e
   `plano` de `perfis` e alterar `plano`, que é o que o painel precisa para
-  ligar e desligar o Pro.
+  ligar e desligar o Pro. A `20261209090000_veiculos_admin` libera também ler
+  `nome`, `veiculo` e `ano_veiculo`, para o painel listar os veículos e saber
+  quais motos ainda precisam de fotos (a placa continua fora).
 
 ## Carteiras (Pro)
 
@@ -407,6 +409,19 @@ Migration `20261111120000_saude_moto`.
 - **Para desfazer:** `drop table public.moto_componentes; drop table
   public.moto_quilometragem;` e `supabase migration repair --status reverted
   20261111120000`.
+
+## Importações
+
+Migration `20261208090000_importacoes.sql`. `receitas`, `despesas` e
+`entradas` ganham `importacao_id uuid` (opcional, com índice parcial). Cada
+importação (Perfil › Exportar e importar) gera um uuid no aparelho e grava em
+todas as linhas que trouxe; desfazer apaga as linhas com aquela marca.
+Lançamento feito no app fica com `null`. Sem política nova: as de cada tabela
+já limitam ao dono.
+
+- **Para desfazer:** `alter table public.receitas drop column importacao_id;`
+  (o mesmo em `despesas` e `entradas`) e `supabase migration repair --status
+  reverted 20261208090000`.
 
 ## Segurança (RLS)
 

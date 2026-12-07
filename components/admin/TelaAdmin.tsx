@@ -17,6 +17,46 @@ const numero = (valor: number) => valor.toLocaleString("pt-BR");
 
 const CARTAO = "rounded-[14px] border border-black/8 bg-white p-4 shadow-cartao";
 
+/** Telas que só aparecem sob condição, por categoria, para conferir no Painel. */
+const GRUPOS_AVISOS: { titulo: string; itens: { href: string; rotulo: string; quando: string }[] }[] = [
+  {
+    titulo: "Conta e primeiros passos",
+    itens: [
+      { href: "/admin/previa/confirmacao", rotulo: "Confirme seu email", quando: "logo depois de criar a conta" },
+      { href: "/?aviso=primeiro-uso", rotulo: "Aviso de primeiro cliente", quando: "abre no Início enquanto não há cliente" },
+    ],
+  },
+  {
+    titulo: "Atualizações e Pro",
+    itens: [
+      { href: "/?aviso=novidades", rotulo: "Aviso de atualização", quando: "abre a cada versão nova, ao entrar" },
+      { href: "/?aviso=convite-pro", rotulo: "Convite do Pro", quando: "depois da nota de atualização, para quem é grátis" },
+      { href: "/?aviso=pro", rotulo: "O Pro chegou!", quando: "uma vez, quando a conta vira Pro" },
+    ],
+  },
+  {
+    titulo: "Dia a dia",
+    itens: [
+      { href: "/?aviso=vencimento", rotulo: "Notificações", quando: "sininho do Início com contas, compromisso, entregas a receber e moto" },
+      { href: "/admin/previa/moto", rotulo: "Saúde da moto (modelos)", quando: "fotos de cada moto, as que faltam fazer no Figma e a primeira visita" },
+    ],
+  },
+  {
+    titulo: "Datas comemorativas",
+    itens: [
+      { href: "/?aviso=natal", rotulo: "Feliz Natal", quando: "abre sozinho no dia 25 de dezembro, uma vez por aparelho" },
+      { href: "/?enfeite=natal", rotulo: "Enfeites de Natal", quando: "sozinhos no tema Clássico, de 1 a 26 de dezembro" },
+    ],
+  },
+  {
+    titulo: "Erros",
+    itens: [
+      { href: "/admin/previa/erro", rotulo: "Algo deu errado", quando: "quando uma tela falha ao carregar" },
+      { href: "/endereco-que-nao-existe", rotulo: "Página não encontrada", quando: "endereço errado ou antigo" },
+    ],
+  },
+];
+
 /** Card de número do painel: rótulo em cima, valor, detalhe embaixo. Todos os cards de número usam este. */
 function Indicador({ rotulo, valor, detalhe }: { rotulo: string; valor: number | string; detalhe: string }) {
   return (
@@ -143,7 +183,16 @@ function Uso({ rotulo, usado, limite, detalhe }: { rotulo: string; usado: number
 }
 
 /** Painel do sistema: usuários, uso do app e do banco. Só contagens, nenhum valor de ninguém. */
-export function TelaAdmin({ metricas, erro }: { metricas: MetricasAdmin | null; erro?: string }) {
+export function TelaAdmin({
+  metricas,
+  erro,
+  motosAFazer = 0,
+}: {
+  metricas: MetricasAdmin | null;
+  erro?: string;
+  /** Motos informadas no Perfil que ainda não têm fotos (aparece no atalho da Saúde da moto). */
+  motosAFazer?: number;
+}) {
   return (
     <main className="flex flex-col gap-5 px-[17px] pt-[calc(env(safe-area-inset-top)+12px)] pb-4 lg:px-0 lg:pt-2">
       <CabecalhoTela
@@ -259,33 +308,33 @@ export function TelaAdmin({ metricas, erro }: { metricas: MetricasAdmin | null; 
               <p className="text-cinza-escuro">
                 Telas que só aparecem sob condição. Abra para conferir como cada pessoa vê.
               </p>
-              {[
-                { href: "/?aviso=novidades", rotulo: "Aviso de atualização", quando: "abre a cada versão nova, ao entrar" },
-                { href: "/?aviso=pro", rotulo: "O Pro chegou!", quando: "uma vez, quando a conta vira Pro" },
-                { href: "/?aviso=convite-pro", rotulo: "Convite do Pro", quando: "depois da nota de atualização, para quem é grátis" },
-                { href: "/?aviso=primeiro-uso", rotulo: "Aviso de primeiro cliente", quando: "abre no Início enquanto não há cliente" },
-                { href: "/?aviso=vencimento", rotulo: "Notificações", quando: "sininho do Início com contas, compromisso, entregas a receber e moto" },
-                { href: "/admin/previa/moto", rotulo: "Saúde da moto (modelos)", quando: "fotos de cada moto, inclusive as ainda não liberadas, e a primeira visita" },
-                { href: "/?enfeite=natal", rotulo: "Enfeites de Natal", quando: "sozinhos no tema Clássico, de 1 a 26 de dezembro" },
-                { href: "/admin/previa/exportar", rotulo: "Exportar e importar (desenho)", quando: "módulo ainda sem função, para discutir o fluxo" },
-                { href: "/admin/previa/confirmacao", rotulo: "Confirme seu email", quando: "logo depois de criar a conta" },
-                { href: "/admin/previa/erro", rotulo: "Algo deu errado", quando: "quando uma tela falha ao carregar" },
-                { href: "/endereco-que-nao-existe", rotulo: "Página não encontrada", quando: "endereço errado ou antigo" },
-              ].map(({ href, rotulo, quando }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="flex items-center justify-between gap-3 rounded-[10px] border border-cinza-claro px-3 py-2.5 transition-colors hover:bg-cinza-fundo"
-                >
-                  <span className="flex flex-col">
-                    <span className="font-semibold">{rotulo}</span>
-                    <span className="text-[11px] text-cinza-escuro">{quando}</span>
-                  </span>
-                  <span aria-hidden className="text-lg text-cinza">
-                    ›
-                  </span>
-                </Link>
-              ))}
+              <div className="grid gap-x-4 gap-y-2 lg:grid-cols-2">
+                {GRUPOS_AVISOS.map(({ titulo, itens }) => (
+                  <div key={titulo} className="flex flex-col gap-2 pt-1">
+                    <h3 className="text-[11px] font-bold tracking-[0.4px] text-marinho">{titulo}</h3>
+                    {itens.map(({ href, rotulo, quando }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        className="flex items-center justify-between gap-3 rounded-[10px] border border-cinza-claro px-3 py-2.5 transition-colors hover:bg-cinza-fundo"
+                      >
+                        <span className="flex flex-col">
+                          <span className="flex flex-wrap items-center gap-1.5 font-semibold">
+                          {rotulo}
+                          {href === "/admin/previa/moto" && motosAFazer > 0 && (
+                            <span className="rounded-full bg-pendente/15 px-1.5 py-px text-[9px] font-bold text-pendente">{motosAFazer} a fazer (Figma)</span>
+                          )}
+                        </span>
+                          <span className="text-[11px] text-cinza-escuro">{quando}</span>
+                        </span>
+                        <span aria-hidden className="text-lg text-cinza">
+                          ›
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
           </Secao>
 

@@ -4,6 +4,7 @@ import { TelaAdmin } from "@/components/admin/TelaAdmin";
 import type { MetricasAdmin } from "@/lib/admin";
 import { ehAdmin } from "@/lib/admin-servidor";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
+import { buscarVeiculosUsuarios } from "@/lib/veiculos-admin";
 
 export const metadata: Metadata = { title: "Administração | No Corre!" };
 
@@ -19,6 +20,7 @@ export default async function Pagina() {
   if (!supabase) {
     return <TelaAdmin metricas={null} erro="defina SUPABASE_SECRET_KEY no servidor" />;
   }
-  const { data, error } = await supabase.rpc("metricas_admin");
-  return <TelaAdmin metricas={data as MetricasAdmin | null} erro={error?.message} />;
+  const [{ data, error }, { veiculos }] = await Promise.all([supabase.rpc("metricas_admin"), buscarVeiculosUsuarios()]);
+  const motosAFazer = veiculos.filter((v) => v.situacao === "sem_fotos").length;
+  return <TelaAdmin metricas={data as MetricasAdmin | null} erro={error?.message} motosAFazer={motosAFazer} />;
 }
