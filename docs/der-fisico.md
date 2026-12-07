@@ -238,7 +238,9 @@ ADM liga o Pro pelo painel do sistema (servidor, com a Secret key).
 - Neste projeto as tabelas não dão acesso automático ao `service_role`. A
   migration `20261111130000_plano_admin` libera para ele só ler `id` e
   `plano` de `perfis` e alterar `plano`, que é o que o painel precisa para
-  ligar e desligar o Pro.
+  ligar e desligar o Pro. A `20261209090000_veiculos_admin` libera também ler
+  `nome`, `veiculo` e `ano_veiculo`, para o painel listar os veículos e saber
+  quais motos ainda precisam de fotos (a placa continua fora).
 
 ## Carteiras (Pro)
 

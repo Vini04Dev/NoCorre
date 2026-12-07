@@ -38,7 +38,7 @@ const GRUPOS_AVISOS: { titulo: string; itens: { href: string; rotulo: string; qu
     titulo: "Dia a dia",
     itens: [
       { href: "/?aviso=vencimento", rotulo: "Notificações", quando: "sininho do Início com contas, compromisso, entregas a receber e moto" },
-      { href: "/admin/previa/moto", rotulo: "Saúde da moto (modelos)", quando: "fotos de cada moto, inclusive as ainda não liberadas, e a primeira visita" },
+      { href: "/admin/previa/moto", rotulo: "Saúde da moto (modelos)", quando: "fotos de cada moto, as que faltam fazer no Figma e a primeira visita" },
     ],
   },
   {
@@ -183,7 +183,16 @@ function Uso({ rotulo, usado, limite, detalhe }: { rotulo: string; usado: number
 }
 
 /** Painel do sistema: usuários, uso do app e do banco. Só contagens, nenhum valor de ninguém. */
-export function TelaAdmin({ metricas, erro }: { metricas: MetricasAdmin | null; erro?: string }) {
+export function TelaAdmin({
+  metricas,
+  erro,
+  motosAFazer = 0,
+}: {
+  metricas: MetricasAdmin | null;
+  erro?: string;
+  /** Motos informadas no Perfil que ainda não têm fotos (aparece no atalho da Saúde da moto). */
+  motosAFazer?: number;
+}) {
   return (
     <main className="flex flex-col gap-5 px-[17px] pt-[calc(env(safe-area-inset-top)+12px)] pb-4 lg:px-0 lg:pt-2">
       <CabecalhoTela
@@ -310,7 +319,12 @@ export function TelaAdmin({ metricas, erro }: { metricas: MetricasAdmin | null; 
                         className="flex items-center justify-between gap-3 rounded-[10px] border border-cinza-claro px-3 py-2.5 transition-colors hover:bg-cinza-fundo"
                       >
                         <span className="flex flex-col">
-                          <span className="font-semibold">{rotulo}</span>
+                          <span className="flex flex-wrap items-center gap-1.5 font-semibold">
+                          {rotulo}
+                          {href === "/admin/previa/moto" && motosAFazer > 0 && (
+                            <span className="rounded-full bg-pendente/15 px-1.5 py-px text-[9px] font-bold text-pendente">{motosAFazer} a fazer (Figma)</span>
+                          )}
+                        </span>
                           <span className="text-[11px] text-cinza-escuro">{quando}</span>
                         </span>
                         <span aria-hidden className="text-lg text-cinza">
