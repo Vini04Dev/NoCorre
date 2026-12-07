@@ -60,7 +60,7 @@ export function Exportar() {
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState<string>();
   const [aviso, setAviso] = useState<string>();
-  const [impressao, setImpressao] = useState<{ dados: DadosPeriodo; conteudo: "extrato" | "relatorio" } | null>(null);
+  const [impressao, setImpressao] = useState<{ dados: DadosPeriodo; conteudo: "extrato" | "relatorio"; pedido: number } | null>(null);
   const previa = useMovimentacoes(periodo);
   const copia = conteudo === "copia";
 
@@ -92,7 +92,7 @@ export function Exportar() {
       const rotulo = rotuloPeriodo(periodo);
       const base = `${conteudo}-${diaLocal(inicio)}-a-${diaLocal(new Date(fim.getTime() - 1))}`;
       if (formato === "pdf") {
-        setImpressao({ dados, conteudo });
+        setImpressao({ dados, conteudo, pedido: Date.now() });
         return;
       }
       if (formato === "xlsx") {
@@ -183,6 +183,8 @@ export function Exportar() {
 
       {impressao && (
         <Impressao
+          // Pedido novo monta de novo: alguns celulares não avisam o fim da impressão (afterprint).
+          key={impressao.pedido}
           conteudo={impressao.conteudo}
           dados={impressao.dados}
           periodo={rotuloPeriodo(periodo)}
