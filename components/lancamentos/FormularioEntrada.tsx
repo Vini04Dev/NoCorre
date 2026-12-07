@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CampoCarteira, campoCarteira } from "@/components/carteiras/CampoCarteira";
 import { useCarteiraEmFoco } from "@/hooks/useCarteiraEmFoco";
 import { AvisoErro } from "@/components/ui/AvisoErro";
+import { TIPOS_ENTRADA } from "@/lib/categorias-padrao";
 import { Botao } from "@/components/ui/Botao";
 import { CabecalhoTela } from "@/components/ui/CabecalhoTela";
 import { CampoMoeda } from "@/components/ui/CampoMoeda";
@@ -17,8 +18,16 @@ import type { Entrada, Receita } from "@/hooks/useMovimentacoes";
 import { formatarMoeda } from "@/lib/formatar";
 import { camposParaDataHora, dataHoraParaCampos } from "@/lib/data";
 
-/** Origens mais comuns de dinheiro fora do corre (perfil dos entregadores: muitos têm outra renda). */
-export const TIPOS_ENTRADA = ["Salário", "Bolsa", "Benefício", "Ajuda da família", "Venda", "Outro"];
+
+/** Exemplo de descrição de cada tipo, genérico (serve para qualquer pessoa). */
+const EXEMPLO_DESCRICAO: Record<string, string> = {
+  Salário: "Ex.: Salário do mês",
+  Bolsa: "Ex.: Bolsa de estudos",
+  Benefício: "Ex.: Auxílio do governo",
+  "Ajuda da família": "Ex.: Ajuda com as contas",
+  Venda: "Ex.: Venda de algo usado",
+  Outro: "Ex.: Dinheiro que entrou",
+};
 
 type Erros = { descricao?: string; valor?: string; data?: string };
 
@@ -121,7 +130,7 @@ export function FormularioEntrada({ entrada, origem, dataInicial }: { entrada?: 
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
           maxLength={60}
-          placeholder={tipo === "Bolsa" ? "Ex.: Bolsa de iniciação científica" : `Ex.: ${tipo}`}
+          placeholder={EXEMPLO_DESCRICAO[tipo] ?? `Ex.: ${tipo}`}
         />
         <div className="grid grid-cols-2 gap-3">
           <CampoMoeda rotulo="Valor" centavos={centavos} aoMudar={setCentavos} erro={erros.valor} />

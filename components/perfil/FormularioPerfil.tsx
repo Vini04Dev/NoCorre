@@ -79,7 +79,7 @@ export function FormularioPerfil({ perfil }: { perfil: Perfil }) {
           inputMode="numeric"
           value={telefone}
           onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
-          placeholder="(35) 9 9999-8888"
+          placeholder="(00) 9 0000-0000"
         />
         <SeletorChips
           rotulo="Tipo sanguíneo"

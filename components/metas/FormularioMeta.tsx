@@ -42,7 +42,7 @@ const PLACEHOLDER: Record<Parametro, string> = {
   receita: "Ex.: Faturar R$ 1.000 na semana",
   quantidade: "Ex.: 120 entregas no mês",
   despesa: "Ex.: Lanche: no máximo R$ 100",
-  conta: "Ex.: Sicoob",
+  conta: "Ex.: Financiamento da moto",
 };
 
 type Erros = { nome?: string; valor?: string; datas?: string; parcela?: string };
