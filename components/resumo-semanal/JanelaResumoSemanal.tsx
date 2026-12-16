@@ -106,13 +106,19 @@ function Legenda() {
   );
 }
 
-type Icone = "receita" | "despesa" | "saldo" | "entregas" | "km" | "combustivel";
+type Icone = "receita" | "pendente" | "despesa" | "saldo" | "entregas" | "km" | "combustivel";
 
 /** Ícones de linha do resumo, na cor do texto (seguem o tema). */
 function IconeResumo({ nome, tamanho = 24 }: { nome: Icone; tamanho?: number }) {
   const caminhos: Record<Icone, React.ReactNode> = {
     receita: <path d="M7 17 17 7M9 7h8v8" />,
     despesa: <path d="M7 7l10 10M17 9v8H9" />,
+    pendente: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 2" />
+      </>
+    ),
     saldo: (
       <>
         <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" />
@@ -179,8 +185,22 @@ function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
       detalhes: [
         { rotulo: "Do corre", ajuda: "Entregas, corridas e gorjetas pagas", valor: moeda(receita.corre) },
         ...(receita.pessoal > 0 ? [{ rotulo: "Pessoal", ajuda: "Salário, bolsa e outras entradas", valor: moeda(receita.pessoal) }] : []),
-        ...(resumo.pendentes != null ? [{ rotulo: "Ainda a receber", ajuda: "Lançado como pendente, fora da soma", valor: moeda(resumo.pendentes) }] : []),
       ],
+    });
+  }
+  if (receita || despesa) {
+    // Sempre aparece, mesmo zerado: "nada pendente" também é informação.
+    itens.push({
+      chave: "pendentes",
+      icone: "pendente",
+      rotulo: "A RECEBER",
+      valor: resumo.pendentes ?? 0,
+      formato: moeda,
+      cor: "text-pendente",
+      frase: resumo.pendentes
+        ? "Receitas da semana lançadas como pendentes. Ainda não foram pagas e não entram na soma da receita."
+        : "Nenhuma receita pendente nesta semana: tudo o que foi lançado já foi pago.",
+      detalhes: [],
     });
   }
   if (despesa) {
@@ -362,114 +382,159 @@ function Cena({ item }: { item: ItemDoResumo }) {
 }
 
 /**
- * Resumo da semana (Pro). Se algum dia ficou sem lançamento, abre antes a
- * conferência (os 7 dias com o que foi lançado em cada um, sem dizer o que
- * "falta": folga é escolha de cada um). Depois vem a retrospectiva, um número
- * por vez num cartão, e no fim o resumo completo, com as semanas anteriores.
+ * Resumo da semana (Pro). Sempre abre pela capa: a semana com as setas, os 7
+ * dias com o que foi lançado em cada um (sem dizer o que "falta": folga é
+ * escolha de cada um), "Ver resumo" e "Sair". Ver resumo abre a retrospectiva,
+ * um número por vez, e no fim o resumo completo. Trocar de semana em qualquer
+ * ponto volta para a capa da semana escolhida.
  */
 export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
   const [voltar, setVoltar] = useState(1);
   const { inicio, fim, resumo, carregando, erro } = useResumoSemanal(voltar);
-  const [fase, setFase] = useState<"inicio" | "historia" | "completo">("inicio");
+  const [fase, setFase] = useState<"capa" | "historia" | "completo">("capa");
   const [passo, setPasso] = useState(0);
   const [diaParaLancar, setDiaParaLancar] = useState<string | null>(null);
   const [aviso, setAviso] = usePreferencia(PREFERENCIA_AVISO, true);
   const [, marcarVisto] = usePreferencia(preferenciaVisto(inicio), false);
-  const fechar = useRef<HTMLButtonElement>(null);
+  const sair = useRef<HTMLButtonElement>(null);
 
   const itens = resumo ? itensDoResumo(resumo) : [];
-  const conferencia = Boolean(fase === "inicio" && resumo && !resumo.vazia && resumo.semLancamento.length);
-  // A retrospectiva só existe com números para mostrar. Erro ou semana sem
-  // nada lançado vão direto para o resumo completo, que tem as setas das
-  // semanas e o Sair (no cartão pequeno a pessoa ficaria presa).
-  const semNumeros = Boolean(erro || (resumo && (resumo.vazia || itens.length === 0)));
-  const etapa = fase === "completo" || semNumeros ? "completo" : fase === "inicio" && resumo && !conferencia ? "historia" : fase;
+  // Se a semana mudar e não houver números (ou der erro), a retrospectiva não tem o que mostrar.
+  const etapa = fase !== "capa" && (!resumo || itens.length === 0) ? "capa" : fase;
 
   useEffect(() => {
-    fechar.current?.focus();
+    sair.current?.focus();
     const tecla = (e: KeyboardEvent) => e.key === "Escape" && aoFechar();
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [aoFechar, etapa]);
 
-  // Chegou ao resumo completo da semana passada: o cartão do Início some.
+  // Viu o resumo da semana passada até o fim: o cartão do Início some.
   useEffect(() => {
     if (etapa === "completo" && voltar === 1) marcarVisto(true);
   }, [etapa, voltar, marcarVisto]);
 
   const avancar = () => (passo + 1 < itens.length ? setPasso(passo + 1) : setFase("completo"));
-  const mudarSemana = (p: number) => setVoltar((v) => Math.max(1, v + p));
+  const mudarSemana = (p: number) => {
+    setVoltar((v) => Math.max(1, v + p));
+    setFase("capa");
+    setPasso(0);
+  };
+  const verResumo = () => {
+    setPasso(0);
+    setFase("historia");
+  };
 
-  // Carregando, sem nada lançado, conferência e retrospectiva: cartão no meio da tela.
+  const setas = (titulo: string) => (
+    <div className="flex items-center justify-between gap-2">
+      <button type="button" onClick={() => mudarSemana(1)} aria-label="Semana anterior" className="grid size-9 place-items-center rounded-full active:bg-white/10">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="m15 6-6 6 6 6" />
+        </svg>
+      </button>
+      <h2 id="resumo-semana-titulo" className="text-center text-lg font-extrabold">
+        {titulo}
+      </h2>
+      <button
+        type="button"
+        onClick={() => mudarSemana(-1)}
+        disabled={voltar === 1}
+        aria-label="Semana seguinte"
+        className="grid size-9 place-items-center rounded-full active:bg-white/10 disabled:opacity-30"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="m9 6 6 6-6 6" />
+        </svg>
+      </button>
+    </div>
+  );
+  const rotuloSemana = <p className="text-center text-[11px] font-semibold tracking-[0.66px] text-dourado">SUA SEMANA</p>;
+  const botaoSair = (
+    <button ref={sair} type="button" onClick={aoFechar} className={classeBotao("contorno")}>
+      Sair
+    </button>
+  );
+
+  // Capa e retrospectiva: cartão no meio da tela.
   if (etapa !== "completo") {
     const item = etapa === "historia" ? itens[passo] : null;
     return (
       <div className="fixed inset-0 z-50 grid place-items-center bg-black/65 px-4 backdrop-blur-[3px]">
         <div role="dialog" aria-modal aria-labelledby="resumo-semana-titulo" className="entrar-janela w-full max-w-[400px] overflow-hidden rounded-[22px] bg-fundo shadow-cartao">
-          <Faixa className="px-4 pt-3.5 pb-4">
-            <p className="text-center text-[11px] font-semibold tracking-[0.66px] text-dourado">SUA SEMANA</p>
-            <h2 id="resumo-semana-titulo" className="text-center text-lg font-extrabold">
-              {nomeDaSemana(inicio, fim)}
-            </h2>
-            {item && (
-              <div className="mt-3 flex gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={itens.length} aria-valuenow={passo + 1}>
-                {itens.map((it, i) => (
-                  <span key={it.chave} className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
-                    <span className={`block h-full rounded-full bg-dourado transition-[width] duration-500 ${i <= passo ? "w-full" : "w-0"}`} />
-                  </span>
-                ))}
-              </div>
+          <Faixa className="px-3 pt-3.5 pb-4">
+            {rotuloSemana}
+            {item ? (
+              <>
+                <h2 id="resumo-semana-titulo" className="text-center text-lg font-extrabold">
+                  {nomeDaSemana(inicio, fim)}
+                </h2>
+                <div className="mt-3 flex gap-1 px-1" role="progressbar" aria-valuemin={1} aria-valuemax={itens.length} aria-valuenow={passo + 1}>
+                  {itens.map((it, i) => (
+                    <span key={it.chave} className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
+                      <span className={`block h-full rounded-full bg-dourado transition-[width] duration-500 ${i <= passo ? "w-full" : "w-0"}`} />
+                    </span>
+                  ))}
+                </div>
+              </>
+            ) : (
+              setas(nomeDaSemana(inicio, fim))
             )}
           </Faixa>
 
-          {erro ? (
-            <p className="px-4 py-12 text-center text-[13px] text-negativo">{erro.message}</p>
-          ) : carregando || !resumo ? (
-            <p className="py-12 text-center text-[13px] text-cinza-escuro">Carregando...</p>
-          ) : resumo.vazia ? (
-            <p className="px-4 py-12 text-center text-[13px] text-cinza-escuro">Nada lançado nesta semana.</p>
-          ) : conferencia ? (
-            <div className="flex flex-col gap-3 px-5 pt-5 pb-5">
-              <div className="flex flex-col items-center gap-2 text-center">
-                <span className="icone-salta grid size-14 place-items-center rounded-full bg-cinza-fundo text-marinho">
-                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <rect x="4" y="5" width="16" height="15" rx="2" />
-                    <path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4" />
+          {item ? (
+            <button type="button" onClick={avancar} className="flex min-h-[380px] w-full flex-col items-center justify-between gap-4 px-5 pt-7 pb-5 text-center">
+              <Cena key={`${voltar}-${item.chave}`} item={item} />
+              <span className="flex flex-col items-center gap-1">
+                <span className="flex items-center gap-1 text-[13px] font-bold text-dourado-texto">
+                  <span className="animate-pulse">{passo + 1 < itens.length ? "Toque para continuar" : "Toque para ver o resumo completo"}</span>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="seta-anda">
+                    <path d="m9 6 6 6-6 6" />
                   </svg>
                 </span>
-                <h3 className="text-base font-extrabold">Antes de ver, confira a semana</h3>
-                <p className="text-[13px] text-cinza-escuro">
-                  Sem lançamentos em: <b>{resumo.semLancamento.map((i) => DIAS[i]).join(", ")}</b>.
-                </p>
-              </div>
-              <div className="rounded-[14px] border border-black/8 bg-white px-1 py-1.5 shadow-cartao">
-                <FaixaDias resumo={resumo} inicio={inicio} aoEscolherDia={setDiaParaLancar} />
-              </div>
-              <Legenda />
-              <p className="text-center text-[12px] text-cinza-escuro">Se faltou algo, toque no dia para lançar. Se foi folga, é só seguir.</p>
-              <Botao type="button" onClick={() => setFase("historia")}>
-                Ver resumo
-              </Botao>
-            </div>
+                <span className="text-[11px] text-cinza-escuro">
+                  {passo + 1} de {itens.length}
+                </span>
+              </span>
+            </button>
           ) : (
-            item && (
-              <>
-                <button type="button" onClick={avancar} className="flex min-h-[380px] w-full flex-col items-center justify-between gap-4 px-5 pt-7 pb-5 text-center">
-                  <Cena key={item.chave} item={item} />
-                  <span className="flex flex-col items-center gap-1">
-                    <span className="flex items-center gap-1 text-[13px] font-bold text-dourado-texto">
-                      <span className="animate-pulse">{passo + 1 < itens.length ? "Toque para continuar" : "Toque para ver o resumo completo"}</span>
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="seta-anda">
-                        <path d="m9 6 6 6-6 6" />
-                      </svg>
-                    </span>
-                    <span className="text-[11px] text-cinza-escuro">
-                      {passo + 1} de {itens.length}
-                    </span>
+            <div className="flex flex-col gap-3 px-5 pt-5 pb-5">
+              {erro ? (
+                <p className="py-8 text-center text-[13px] text-negativo">{erro.message}</p>
+              ) : carregando || !resumo ? (
+                <p className="py-8 text-center text-[13px] text-cinza-escuro">Carregando...</p>
+              ) : itens.length === 0 ? (
+                <div key={voltar} className="surgir flex flex-col items-center gap-2 py-6 text-center">
+                  <span className="grid size-14 place-items-center rounded-full bg-cinza-fundo text-cinza-escuro">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <rect x="4" y="5" width="16" height="15" rx="2" />
+                      <path d="M8 3v4M16 3v4M4 10h16" />
+                    </svg>
                   </span>
-                </button>
-              </>
-            )
+                  <p className="text-[14px] font-bold">Nada lançado nesta semana</p>
+                  <p className="max-w-[260px] text-[12px] text-cinza-escuro">Navegue pelas setas para consultar outras semanas.</p>
+                </div>
+              ) : (
+                <div key={voltar} className="surgir flex flex-col gap-3">
+                  <div className="rounded-[14px] border border-black/8 bg-white px-1 py-1.5 shadow-cartao">
+                    <FaixaDias resumo={resumo} inicio={inicio} aoEscolherDia={setDiaParaLancar} />
+                  </div>
+                  <Legenda />
+                  <p className="text-center text-[12px] text-cinza-escuro">
+                    {resumo.semLancamento.length ? (
+                      <>
+                        Sem lançamentos em: <b>{resumo.semLancamento.map((i) => DIAS[i]).join(", ")}</b>. Se faltou algo, toque no dia para lançar.
+                      </>
+                    ) : (
+                      "Todos os dias da semana têm lançamento."
+                    )}
+                  </p>
+                  <Botao type="button" onClick={verResumo}>
+                    Ver resumo
+                  </Botao>
+                </div>
+              )}
+              {botaoSair}
+            </div>
           )}
         </div>
         {diaParaLancar && <PainelLancamento dia={diaParaLancar} aoFechar={() => setDiaParaLancar(null)} />}
@@ -477,52 +542,17 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
     );
   }
 
-  // Resumo completo: tudo junto, com as setas para as semanas anteriores e o Sair embaixo.
+  // Resumo completo: tudo junto. As setas levam à capa da outra semana.
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 backdrop-blur-[2px] sm:px-6">
       <div role="dialog" aria-modal aria-labelledby="resumo-semana-titulo" className="entrar-janela flex h-full w-full flex-col overflow-hidden bg-fundo sm:h-auto sm:max-h-[90dvh] sm:max-w-[440px] sm:rounded-[20px]">
         <Faixa className="px-4 pt-[calc(env(safe-area-inset-top)+14px)] pb-4 sm:pt-4">
-          <p className="text-center text-[11px] font-semibold tracking-[0.66px] text-dourado">SUA SEMANA</p>
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <button type="button" onClick={() => mudarSemana(1)} aria-label="Semana anterior" className="grid size-9 place-items-center rounded-full active:bg-white/10">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="m15 6-6 6 6 6" />
-              </svg>
-            </button>
-            <h2 id="resumo-semana-titulo" className="text-center text-lg font-extrabold">
-              {nomeDaSemana(inicio, fim)}
-            </h2>
-            <button
-              type="button"
-              onClick={() => mudarSemana(-1)}
-              disabled={voltar === 1}
-              aria-label="Semana seguinte"
-              className="grid size-9 place-items-center rounded-full active:bg-white/10 disabled:opacity-30"
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </button>
-          </div>
+          {rotuloSemana}
+          <div className="mt-1">{setas(nomeDaSemana(inicio, fim))}</div>
         </Faixa>
 
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pt-4 pb-4">
-          {erro ? (
-            <p className="text-center text-[13px] text-negativo">{erro.message}</p>
-          ) : carregando || !resumo ? (
-            <p className="py-10 text-center text-[13px] text-cinza-escuro">Carregando...</p>
-          ) : resumo.vazia ? (
-            <div className="surgir flex flex-col items-center gap-2 py-12 text-center">
-              <span className="grid size-14 place-items-center rounded-full bg-cinza-fundo text-cinza-escuro">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <rect x="4" y="5" width="16" height="15" rx="2" />
-                  <path d="M8 3v4M16 3v4M4 10h16" />
-                </svg>
-              </span>
-              <p className="text-[14px] font-bold">Nada lançado nesta semana</p>
-              <p className="max-w-[260px] text-[12px] text-cinza-escuro">Navegue pelas setas para consultar outras semanas.</p>
-            </div>
-          ) : (
+          {resumo && (
             <>
               <div className="surgir rounded-[14px] border border-black/8 bg-white px-2 py-1.5 shadow-cartao">
                 <FaixaDias resumo={resumo} inicio={inicio} aoEscolherDia={setDiaParaLancar} />
@@ -544,7 +574,7 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
             <input type="checkbox" checked={aviso} onChange={(e) => setAviso(e.target.checked)} className="size-4 accent-dourado" />
             Avisar no Início quando o resumo da semana estiver pronto
           </label>
-          <button ref={fechar} type="button" onClick={aoFechar} className={classeBotao()}>
+          <button ref={sair} type="button" onClick={aoFechar} className={classeBotao()}>
             Sair
           </button>
         </footer>
