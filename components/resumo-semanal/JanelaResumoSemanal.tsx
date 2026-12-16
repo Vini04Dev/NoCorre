@@ -128,8 +128,10 @@ function IconeResumo({ nome, tamanho = 24 }: { nome: Icone; tamanho?: number }) 
     ),
     entregas: (
       <>
-        <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z" />
-        <path d="M4 7.5 12 12l8-4.5M12 12v9M8 5.3l8 4.5" />
+        {/* A mesma moto do ícone do app (moto-linha.svg), na cor do texto. */}
+        <circle cx="5.5" cy="16.5" r="3" />
+        <circle cx="18.5" cy="16.5" r="3" />
+        <path d="M5.5 16.5 9 10h5l4.5 6.5M14 10l-1.5-4H10M9 10l3.5 6.5h-7" />
       </>
     ),
     km: (
