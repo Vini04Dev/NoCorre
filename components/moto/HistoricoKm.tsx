@@ -115,7 +115,6 @@ export function HistoricoKm({ leituras }: { leituras: Leitura[] }) {
 
   return (
     <section className="flex flex-col gap-1.5">
-      <h2 className="text-[11px] font-semibold tracking-[0.66px] text-cinza">QUILOMETRAGEM</h2>
       <div className="rounded-[12px] border border-black/8 bg-white px-3.5 shadow-cartao">
         {leituras.length < 2 ? (
           <p className="py-3 text-[13px] text-cinza-escuro">Atualize a quilometragem de novo nos próximos dias para ver quanto você roda.</p>
@@ -132,7 +131,7 @@ export function HistoricoKm({ leituras }: { leituras: Leitura[] }) {
       </div>
       {media != null && <p className="px-2 text-[11px] text-cinza-escuro">Média dos últimos 30 dias. Quando a atualização junta vários dias, os km são divididos entre eles.</p>}
 
-      <h2 className="mt-2 text-[11px] font-semibold tracking-[0.66px] text-cinza">HISTÓRICO DO ODÔMETRO · TOQUE PARA CORRIGIR</h2>
+      <h2 className="mt-3 text-[11px] font-semibold tracking-[0.66px] text-cinza">HISTÓRICO DO ODÔMETRO · TOQUE PARA CORRIGIR</h2>
       <ul className="overflow-hidden rounded-[12px] border border-black/8 bg-white shadow-cartao">
         {visiveis.map(({ leitura, rodado, dias }) => (
           <li key={leitura.id} className="border-b border-black/6 last:border-b-0">
