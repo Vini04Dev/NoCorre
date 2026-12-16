@@ -70,6 +70,7 @@ export function formatarKm(km: number) {
  */
 const MODELOS_COM_FOTOS = [
   { pasta: "/moto/fan160", padrao: /\b(fan|cg)\s*-?\s*160\b/i, exceto: /\b(titan|start|cargo|bros)\b/i, anos: [2026], liberado: true },
+  { pasta: "/moto/fan160-2024", padrao: /\b(fan|cg)\s*-?\s*160\b/i, exceto: /\b(titan|start|cargo|bros)\b/i, anos: [2024], liberado: false },
   { pasta: "/moto/titan150", padrao: /\b(titan|cg)\s*-?\s*150\b/i, exceto: /\b(fan|start|sport|job|cargo|ks|esd)\b/i, anos: [2006], liberado: true },
 ];
 
