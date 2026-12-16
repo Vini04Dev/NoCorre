@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PainelLancamento } from "@/components/lancamentos/PainelLancamento";
+import { Neve, PiscaPisca } from "@/components/tema/Enfeites";
 import { Botao } from "@/components/ui/Botao";
 import { useResumoSemanal } from "@/hooks/useResumoSemanal";
 import { usePreferencia } from "@/hooks/usePreferencia";
@@ -124,79 +125,105 @@ function Detalhe({ rotulo, valor }: { rotulo: string; valor: React.ReactNode }) 
   );
 }
 
-function Blocos({ resumo }: { resumo: ResumoDaSemana }) {
-  const blocos: React.ReactNode[] = [];
-  const atraso = () => blocos.length * 140 + 150;
+type ItemDoResumo = {
+  chave: string;
+  rotulo: string;
+  valor: number;
+  formato: (n: number) => string;
+  cor?: string;
+  detalhes: { rotulo: string; valor: string }[];
+  nota?: string;
+};
 
-  if (resumo.receita) {
-    blocos.push(
-      <Bloco key="receita" ordem={blocos.length} rotulo="RECEITA">
-        <span className="text-2xl font-extrabold text-positivo">
-          <Numero valor={resumo.receita.total} formato={moeda} atraso={atraso()} />
-        </span>
-        <Detalhe rotulo="Do corre" valor={moeda(resumo.receita.corre)} />
-        {resumo.receita.pessoal > 0 && <Detalhe rotulo="Pessoal" valor={moeda(resumo.receita.pessoal)} />}
-        {resumo.pendentes != null && <Detalhe rotulo="A receber (fora da conta)" valor={moeda(resumo.pendentes)} />}
-      </Bloco>,
-    );
+/** Os blocos do resumo, na ordem da retrospectiva. Cada um só entra quando há dados para ele. */
+function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
+  const itens: ItemDoResumo[] = [];
+  const { receita, despesa, entregas: e, km: k, combustivel: c } = resumo;
+  if (receita) {
+    itens.push({
+      chave: "receita",
+      rotulo: "RECEITA",
+      valor: receita.total,
+      formato: moeda,
+      cor: "text-positivo",
+      detalhes: [
+        { rotulo: "Do corre", valor: moeda(receita.corre) },
+        ...(receita.pessoal > 0 ? [{ rotulo: "Pessoal", valor: moeda(receita.pessoal) }] : []),
+        ...(resumo.pendentes != null ? [{ rotulo: "A receber (fora da conta)", valor: moeda(resumo.pendentes) }] : []),
+      ],
+    });
   }
-  if (resumo.despesa) {
-    blocos.push(
-      <Bloco key="despesa" ordem={blocos.length} rotulo="DESPESA">
-        <span className="text-2xl font-extrabold text-negativo">
-          <Numero valor={resumo.despesa.total} formato={moeda} atraso={atraso()} />
-        </span>
-        <Detalhe rotulo="Do corre" valor={moeda(resumo.despesa.corre)} />
-        {resumo.despesa.pessoal > 0 && <Detalhe rotulo="Pessoal" valor={moeda(resumo.despesa.pessoal)} />}
-      </Bloco>,
-    );
+  if (despesa) {
+    itens.push({
+      chave: "despesa",
+      rotulo: "DESPESA",
+      valor: despesa.total,
+      formato: moeda,
+      cor: "text-negativo",
+      detalhes: [
+        { rotulo: "Do corre", valor: moeda(despesa.corre) },
+        ...(despesa.pessoal > 0 ? [{ rotulo: "Pessoal", valor: moeda(despesa.pessoal) }] : []),
+      ],
+    });
   }
-  if (resumo.receita && resumo.despesa) {
-    blocos.push(
-      <Bloco key="sobrou" ordem={blocos.length} rotulo="SOBROU NA SEMANA">
-        <span className={`text-2xl font-extrabold ${resumo.sobrou < 0 ? "text-negativo" : ""}`}>
-          <Numero valor={resumo.sobrou} formato={moeda} atraso={atraso()} />
-        </span>
-      </Bloco>,
-    );
+  if (receita && despesa) {
+    itens.push({ chave: "sobrou", rotulo: "SOBROU NA SEMANA", valor: resumo.sobrou, formato: moeda, cor: resumo.sobrou < 0 ? "text-negativo" : undefined, detalhes: [] });
   }
-  if (resumo.entregas) {
-    const e = resumo.entregas;
-    blocos.push(
-      <Bloco key="entregas" ordem={blocos.length} rotulo="ENTREGAS">
-        <span className="text-2xl font-extrabold">
-          <Numero valor={e.total} formato={inteiro} atraso={atraso()} />
-        </span>
-        <Detalhe rotulo={`Por dia trabalhado (${e.diasTrabalhados} ${e.diasTrabalhados === 1 ? "dia" : "dias"})`} valor={e.porDia?.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} />
-        {e.ganhoPorEntrega != null && e.ganhoPorEntrega > 0 && <Detalhe rotulo="Receita por entrega" valor={moeda(e.ganhoPorEntrega)} />}
-      </Bloco>,
-    );
+  if (e) {
+    itens.push({
+      chave: "entregas",
+      rotulo: "ENTREGAS",
+      valor: e.total,
+      formato: inteiro,
+      detalhes: [
+        { rotulo: `Por dia trabalhado (${e.diasTrabalhados} ${e.diasTrabalhados === 1 ? "dia" : "dias"})`, valor: e.porDia?.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) ?? "-" },
+        ...(e.ganhoPorEntrega ? [{ rotulo: "Receita por entrega", valor: moeda(e.ganhoPorEntrega) }] : []),
+      ],
+    });
   }
-  if (resumo.km) {
-    const k = resumo.km;
-    blocos.push(
-      <Bloco key="km" ordem={blocos.length} rotulo="QUILOMETRAGEM">
-        <span className="text-2xl font-extrabold">
-          <Numero valor={k.total} formato={km} atraso={atraso()} />
-        </span>
-        {k.ate && <span className="text-[11px] text-cinza-escuro">Até {DIAS[(k.ate.getDay() + 6) % 7].toLowerCase()}, {dataHoraParaCampos(k.ate).data.split("-").reverse().slice(0, 2).join("/")} (última atualização)</span>}
-        {k.ganhoPorKm != null && k.ganhoPorKm > 0 && <Detalhe rotulo="Receita por km" valor={moeda(k.ganhoPorKm)} />}
-      </Bloco>,
-    );
+  if (k) {
+    itens.push({
+      chave: "km",
+      rotulo: "QUILOMETRAGEM",
+      valor: k.total,
+      formato: km,
+      detalhes: k.ganhoPorKm ? [{ rotulo: "Receita por km", valor: moeda(k.ganhoPorKm) }] : [],
+      nota: k.ate
+        ? `Até ${DIAS[(k.ate.getDay() + 6) % 7].toLowerCase()}, ${dataHoraParaCampos(k.ate).data.split("-").reverse().slice(0, 2).join("/")} (última atualização)`
+        : undefined,
+    });
   }
-  if (resumo.combustivel) {
-    const c = resumo.combustivel;
-    blocos.push(
-      <Bloco key="combustivel" ordem={blocos.length} rotulo="COMBUSTÍVEL">
-        <span className="text-2xl font-extrabold">
-          <Numero valor={c.total} formato={moeda} atraso={atraso()} />
-        </span>
-        {c.custoPorKm != null && <Detalhe rotulo="Custo por km" valor={moeda(c.custoPorKm)} />}
-        {c.receitaPorReal != null && c.receitaPorReal > 0 && <Detalhe rotulo="Receita para cada R$ 1 de combustível" valor={moeda(c.receitaPorReal)} />}
-      </Bloco>,
-    );
+  if (c) {
+    itens.push({
+      chave: "combustivel",
+      rotulo: "COMBUSTÍVEL",
+      valor: c.total,
+      formato: moeda,
+      detalhes: [
+        ...(c.custoPorKm != null ? [{ rotulo: "Custo por km", valor: moeda(c.custoPorKm) }] : []),
+        ...(c.receitaPorReal ? [{ rotulo: "Receita para cada R$ 1 de combustível", valor: moeda(c.receitaPorReal) }] : []),
+      ],
+    });
   }
-  return <>{blocos}</>;
+  return itens;
+}
+
+function Blocos({ itens }: { itens: ItemDoResumo[] }) {
+  return (
+    <>
+      {itens.map((item, i) => (
+        <Bloco key={item.chave} ordem={i} rotulo={item.rotulo}>
+          <span className={`text-2xl font-extrabold ${item.cor ?? ""}`}>
+            <Numero valor={item.valor} formato={item.formato} atraso={i * 140 + 150} />
+          </span>
+          {item.nota && <span className="text-[11px] text-cinza-escuro">{item.nota}</span>}
+          {item.detalhes.map((d) => (
+            <Detalhe key={d.rotulo} rotulo={d.rotulo} valor={d.valor} />
+          ))}
+        </Bloco>
+      ))}
+    </>
+  );
 }
 
 /** O que daria para ver a mais: só a primeira dica que valer, para não virar sermão. */
@@ -206,22 +233,49 @@ function dica(resumo: ResumoDaSemana) {
   return null;
 }
 
+function IconeFechar() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
 /**
- * Resumo da semana (Pro), em janela por cima do app. Se algum dia ficou sem
- * lançamento, abre antes a conferência: os 7 dias com o que foi lançado em
- * cada um, sem dizer o que "falta" (folga é escolha de cada um). Tocar num dia
- * abre o lançamento nele; "Ver resumo" segue assim mesmo.
+ * Faixa de cima com o mesmo fundo do cabeçalho do Início: segue o tema do app
+ * e, no Clássico em dezembro, ganha neve e pisca-pisca como lá.
+ */
+function Faixa({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <header className={`natal-folga relative overflow-hidden bg-linear-to-r from-marinho from-40% to-cinza-escuro to-130% text-white ${className}`}>
+      <Neve />
+      <PiscaPisca local="topo" fio="claro" pequeno />
+      <div className="relative">{children}</div>
+    </header>
+  );
+}
+
+/**
+ * Resumo da semana (Pro). Se algum dia ficou sem lançamento, abre antes a
+ * conferência (os 7 dias com o que foi lançado em cada um, sem dizer o que
+ * "falta": folga é escolha de cada um). Depois vem a retrospectiva, um número
+ * por vez num cartão pequeno, e no fim o resumo completo, com as semanas
+ * anteriores. Quem já viu a retrospectiva pode pular direto para o completo.
  */
 export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
   const [voltar, setVoltar] = useState(1);
   const { inicio, fim, resumo, carregando, erro } = useResumoSemanal(voltar);
-  const [conferido, setConferido] = useState(false);
+  const [fase, setFase] = useState<"inicio" | "historia" | "completo">("inicio");
+  const [passo, setPasso] = useState(0);
   const [diaParaLancar, setDiaParaLancar] = useState<string | null>(null);
   const [aviso, setAviso] = usePreferencia(PREFERENCIA_AVISO, true);
   const [, marcarVisto] = usePreferencia(preferenciaVisto(inicio), false);
   const fechar = useRef<HTMLButtonElement>(null);
 
-  const conferencia = Boolean(resumo && !resumo.vazia && resumo.semLancamento.length && !conferido);
+  const itens = resumo ? itensDoResumo(resumo) : [];
+  const conferencia = Boolean(fase === "inicio" && resumo && !resumo.vazia && resumo.semLancamento.length);
+  // Sem dias vazios, a retrospectiva começa direto.
+  const etapa = fase === "inicio" && resumo && !conferencia && !resumo.vazia ? "historia" : fase;
 
   useEffect(() => {
     fechar.current?.focus();
@@ -230,29 +284,104 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
     return () => window.removeEventListener("keydown", tecla);
   }, [aoFechar]);
 
-  // Viu o resumo da semana passada: o cartão do Início some.
+  // Chegou ao resumo completo da semana passada: o cartão do Início some.
   useEffect(() => {
-    if (resumo && !conferencia && voltar === 1) marcarVisto(true);
-  }, [resumo, conferencia, voltar, marcarVisto]);
+    if (etapa === "completo" && voltar === 1) marcarVisto(true);
+  }, [etapa, voltar, marcarVisto]);
 
-  const mudarSemana = (passo: number) => {
-    setVoltar((v) => Math.max(1, v + passo));
-    setConferido(false);
-  };
+  const avancar = () => (passo + 1 < itens.length ? setPasso(passo + 1) : setFase("completo"));
+  const mudarSemana = (p: number) => setVoltar((v) => Math.max(1, v + p));
 
+  // Carregando, sem nada lançado, conferência e retrospectiva: cartão pequeno no meio da tela.
+  if (etapa !== "completo") {
+    const item = etapa === "historia" ? itens[passo] : null;
+    return (
+      <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 px-6 backdrop-blur-[3px]">
+        <div role="dialog" aria-modal aria-labelledby="resumo-semana-titulo" className="surgir w-full max-w-[340px] overflow-hidden rounded-[20px] bg-fundo shadow-cartao">
+          <Faixa className="px-4 pt-3 pb-3.5">
+            <button ref={fechar} type="button" onClick={aoFechar} aria-label="Fechar o resumo" className="absolute -top-1 -right-2 grid size-9 place-items-center rounded-full active:bg-white/10">
+              <IconeFechar />
+            </button>
+            <p className="text-center text-[11px] font-semibold tracking-[0.66px] text-dourado">SUA SEMANA</p>
+            <h2 id="resumo-semana-titulo" className="text-center text-base font-extrabold">
+              {nomeDaSemana(inicio, fim)}
+            </h2>
+            {item && (
+              <div className="mt-2.5 flex gap-1" aria-label={`${passo + 1} de ${itens.length}`}>
+                {itens.map((it, i) => (
+                  <span key={it.chave} className={`h-1 flex-1 rounded-full ${i <= passo ? "bg-dourado" : "bg-white/25"}`} />
+                ))}
+              </div>
+            )}
+          </Faixa>
+
+          {erro ? (
+            <p className="px-4 py-10 text-center text-[13px] text-negativo">{erro.message}</p>
+          ) : carregando || !resumo ? (
+            <p className="py-10 text-center text-[13px] text-cinza-escuro">Carregando...</p>
+          ) : resumo.vazia ? (
+            <p className="px-4 py-10 text-center text-[13px] text-cinza-escuro">Nada lançado nesta semana.</p>
+          ) : conferencia ? (
+            <div className="flex flex-col gap-3 px-4 pt-4 pb-4">
+              <div className="flex flex-col gap-1 text-center">
+                <h3 className="text-base font-extrabold">Antes de ver, confira a semana</h3>
+                <p className="text-[13px] text-cinza-escuro">
+                  Sem lançamentos em: <b>{resumo.semLancamento.map((i) => DIAS[i]).join(", ")}</b>.
+                </p>
+              </div>
+              <div className="rounded-[14px] border border-black/8 bg-white px-1 py-1.5 shadow-cartao">
+                <FaixaDias resumo={resumo} inicio={inicio} aoEscolherDia={setDiaParaLancar} />
+              </div>
+              <Legenda />
+              <p className="text-center text-[12px] text-cinza-escuro">Se faltou algo, toque no dia para lançar. Se foi folga, é só seguir.</p>
+              <Botao type="button" onClick={() => setFase("historia")}>
+                Ver resumo
+              </Botao>
+            </div>
+          ) : (
+            item && (
+              <button type="button" onClick={avancar} className="flex w-full flex-col items-center gap-2 px-5 pt-7 pb-4 text-center">
+                <span key={item.chave} className="surgir flex w-full flex-col items-center gap-2">
+                  <span className="text-[12px] font-semibold tracking-[0.72px] text-cinza">{item.rotulo}</span>
+                  <span className={`text-[40px] leading-none font-black ${item.cor ?? ""}`}>
+                    <Numero valor={item.valor} formato={item.formato} atraso={250} />
+                  </span>
+                  {item.nota && <span className="text-[11px] text-cinza-escuro">{item.nota}</span>}
+                  {item.detalhes.length > 0 && (
+                    <span className="mt-2 flex w-full flex-col gap-1.5 rounded-[12px] bg-white px-3.5 py-2.5 shadow-cartao">
+                      {item.detalhes.map((d) => (
+                        <Detalhe key={d.rotulo} rotulo={d.rotulo} valor={d.valor} />
+                      ))}
+                    </span>
+                  )}
+                </span>
+                <span className="mt-4 animate-pulse text-[12px] font-semibold text-dourado-texto">
+                  {passo + 1 < itens.length ? "Toque para continuar" : "Toque para ver o resumo"}
+                </span>
+              </button>
+            )
+          )}
+          {item && (
+            <button type="button" onClick={() => setFase("completo")} className="w-full pb-3.5 text-[12px] text-cinza-escuro underline">
+              Pular para o resumo
+            </button>
+          )}
+        </div>
+        {diaParaLancar && <PainelLancamento dia={diaParaLancar} aoFechar={() => setDiaParaLancar(null)} />}
+      </div>
+    );
+  }
+
+  // Resumo completo: tudo junto, com as setas para as semanas anteriores.
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 backdrop-blur-[2px] sm:px-6">
-      <div role="dialog" aria-modal aria-labelledby="resumo-semana-titulo" className="flex h-full w-full flex-col overflow-hidden bg-fundo sm:h-auto sm:max-h-[90dvh] sm:max-w-[420px] sm:rounded-[18px]">
-        <header className="flex flex-col gap-1 bg-marinho px-4 pt-[calc(env(safe-area-inset-top)+14px)] pb-4 text-white sm:pt-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold tracking-[0.66px] text-dourado">SUA SEMANA</span>
-            <button ref={fechar} type="button" onClick={aoFechar} aria-label="Fechar o resumo" className="-mr-1 grid size-9 place-items-center rounded-full active:bg-white/10">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                <path d="M6 6l12 12M18 6 6 18" />
-              </svg>
-            </button>
-          </div>
-          <div className="flex items-center justify-between gap-2">
+      <div role="dialog" aria-modal aria-labelledby="resumo-semana-titulo" className="surgir flex h-full w-full flex-col overflow-hidden bg-fundo sm:h-auto sm:max-h-[90dvh] sm:max-w-[420px] sm:rounded-[18px]">
+        <Faixa className="px-4 pt-[calc(env(safe-area-inset-top)+14px)] pb-4 sm:pt-4">
+          <button ref={fechar} type="button" onClick={aoFechar} aria-label="Fechar o resumo" className="absolute -top-1 -right-1 grid size-9 place-items-center rounded-full active:bg-white/10">
+            <IconeFechar />
+          </button>
+          <p className="text-center text-[11px] font-semibold tracking-[0.66px] text-dourado">SUA SEMANA</p>
+          <div className="mt-1 flex items-center justify-between gap-2">
             <button type="button" onClick={() => mudarSemana(1)} aria-label="Semana anterior" className="grid size-9 place-items-center rounded-full active:bg-white/10">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="m15 6-6 6 6 6" />
@@ -273,7 +402,7 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
               </svg>
             </button>
           </div>
-        </header>
+        </Faixa>
 
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
           {erro ? (
@@ -282,29 +411,17 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
             <p className="py-10 text-center text-[13px] text-cinza-escuro">Carregando...</p>
           ) : resumo.vazia ? (
             <p className="py-10 text-center text-[13px] text-cinza-escuro">Nada lançado nesta semana.</p>
-          ) : conferencia ? (
-            <div className="surgir flex flex-col gap-4 py-2">
-              <div className="flex flex-col gap-1 text-center">
-                <h3 className="text-base font-extrabold">Antes de ver, confira a semana</h3>
-                <p className="text-[13px] text-cinza-escuro">
-                  Sem lançamentos em: <b>{resumo.semLancamento.map((i) => DIAS[i]).join(", ")}</b>.
-                </p>
-              </div>
-              <div className="rounded-[14px] border border-black/8 bg-white px-2 py-2 shadow-cartao">
-                <FaixaDias resumo={resumo} inicio={inicio} aoEscolherDia={setDiaParaLancar} />
-              </div>
-              <Legenda />
-              <p className="text-center text-[12px] text-cinza-escuro">Se faltou algo, toque no dia para lançar. Se foi folga, é só seguir.</p>
-              <Botao type="button" onClick={() => setConferido(true)}>
-                Ver resumo
-              </Botao>
-            </div>
           ) : (
             <>
               <div className="surgir rounded-[14px] border border-black/8 bg-white px-2 py-1.5 shadow-cartao">
-                <FaixaDias resumo={resumo} inicio={inicio} />
+                <FaixaDias resumo={resumo} inicio={inicio} aoEscolherDia={setDiaParaLancar} />
               </div>
-              <Blocos resumo={resumo} />
+              {resumo.semLancamento.length > 0 && (
+                <p className="text-center text-[11px] text-cinza-escuro">
+                  Sem lançamentos em: {resumo.semLancamento.map((i) => DIAS[i]).join(", ")}. Toque no dia para lançar.
+                </p>
+              )}
+              <Blocos itens={itens} />
               {dica(resumo) && <p className="px-2 text-center text-[11px] text-cinza-escuro">{dica(resumo)}</p>}
             </>
           )}
