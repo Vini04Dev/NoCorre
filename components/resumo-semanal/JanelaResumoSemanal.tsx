@@ -379,8 +379,11 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
 
   const itens = resumo ? itensDoResumo(resumo) : [];
   const conferencia = Boolean(fase === "inicio" && resumo && !resumo.vazia && resumo.semLancamento.length);
-  // Sem dias vazios, a retrospectiva começa direto.
-  const etapa = fase === "inicio" && resumo && !conferencia && !resumo.vazia ? "historia" : fase;
+  // A retrospectiva só existe com números para mostrar. Erro ou semana sem
+  // nada lançado vão direto para o resumo completo, que tem as setas das
+  // semanas e o Sair (no cartão pequeno a pessoa ficaria presa).
+  const semNumeros = Boolean(erro || (resumo && (resumo.vazia || itens.length === 0)));
+  const etapa = fase === "completo" || semNumeros ? "completo" : fase === "inicio" && resumo && !conferencia ? "historia" : fase;
 
   useEffect(() => {
     fechar.current?.focus();
@@ -509,7 +512,16 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
           ) : carregando || !resumo ? (
             <p className="py-10 text-center text-[13px] text-cinza-escuro">Carregando...</p>
           ) : resumo.vazia ? (
-            <p className="py-10 text-center text-[13px] text-cinza-escuro">Nada lançado nesta semana.</p>
+            <div className="surgir flex flex-col items-center gap-2 py-12 text-center">
+              <span className="grid size-14 place-items-center rounded-full bg-cinza-fundo text-cinza-escuro">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <rect x="4" y="5" width="16" height="15" rx="2" />
+                  <path d="M8 3v4M16 3v4M4 10h16" />
+                </svg>
+              </span>
+              <p className="text-[14px] font-bold">Nada lançado nesta semana</p>
+              <p className="max-w-[260px] text-[12px] text-cinza-escuro">Use as setas lá em cima para ver outras semanas.</p>
+            </div>
           ) : (
             <>
               <div className="surgir rounded-[14px] border border-black/8 bg-white px-2 py-1.5 shadow-cartao">
