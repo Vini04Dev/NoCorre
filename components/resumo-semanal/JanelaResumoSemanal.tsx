@@ -520,7 +520,7 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
                 </svg>
               </span>
               <p className="text-[14px] font-bold">Nada lançado nesta semana</p>
-              <p className="max-w-[260px] text-[12px] text-cinza-escuro">Use as setas lá em cima para ver outras semanas.</p>
+              <p className="max-w-[260px] text-[12px] text-cinza-escuro">Navegue pelas setas para consultar outras semanas.</p>
             </div>
           ) : (
             <>
