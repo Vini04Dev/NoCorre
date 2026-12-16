@@ -321,14 +321,6 @@ function dica(resumo: ResumoDaSemana) {
   return null;
 }
 
-function IconeFechar() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-      <path d="M6 6l12 12M18 6 6 18" />
-    </svg>
-  );
-}
-
 /**
  * Faixa de cima com o mesmo fundo do cabeçalho do Início: segue o tema do app
  * e, no Clássico em dezembro, ganha neve e pisca-pisca como lá.
@@ -412,9 +404,6 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
       <div className="fixed inset-0 z-50 grid place-items-center bg-black/65 px-4 backdrop-blur-[3px]">
         <div role="dialog" aria-modal aria-labelledby="resumo-semana-titulo" className="entrar-janela w-full max-w-[400px] overflow-hidden rounded-[22px] bg-fundo shadow-cartao">
           <Faixa className="px-4 pt-3.5 pb-4">
-            <button ref={fechar} type="button" onClick={aoFechar} aria-label="Fechar o resumo" className="absolute -top-1.5 -right-2 grid size-9 place-items-center rounded-full active:bg-white/10">
-              <IconeFechar />
-            </button>
             <p className="text-center text-[11px] font-semibold tracking-[0.66px] text-dourado">SUA SEMANA</p>
             <h2 id="resumo-semana-titulo" className="text-center text-lg font-extrabold">
               {nomeDaSemana(inicio, fim)}
@@ -462,23 +451,20 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
           ) : (
             item && (
               <>
-                <button type="button" onClick={avancar} className="flex min-h-[380px] w-full flex-col items-center justify-between gap-4 px-5 pt-7 pb-3 text-center">
+                <button type="button" onClick={avancar} className="flex min-h-[380px] w-full flex-col items-center justify-between gap-4 px-5 pt-7 pb-5 text-center">
                   <Cena key={item.chave} item={item} />
-                  <span className="flex items-center gap-1 text-[13px] font-bold text-dourado-texto">
-                    <span className="animate-pulse">{passo + 1 < itens.length ? "Toque para continuar" : "Toque para ver o resumo completo"}</span>
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="seta-anda">
-                      <path d="m9 6 6 6-6 6" />
-                    </svg>
+                  <span className="flex flex-col items-center gap-1">
+                    <span className="flex items-center gap-1 text-[13px] font-bold text-dourado-texto">
+                      <span className="animate-pulse">{passo + 1 < itens.length ? "Toque para continuar" : "Toque para ver o resumo completo"}</span>
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="seta-anda">
+                        <path d="m9 6 6 6-6 6" />
+                      </svg>
+                    </span>
+                    <span className="text-[11px] text-cinza-escuro">
+                      {passo + 1} de {itens.length}
+                    </span>
                   </span>
                 </button>
-                <div className="flex items-center justify-between px-5 pb-4 text-[12px] text-cinza-escuro">
-                  <span>
-                    {passo + 1} de {itens.length}
-                  </span>
-                  <button type="button" onClick={() => setFase("completo")} className="underline">
-                    Pular para o resumo
-                  </button>
-                </div>
               </>
             )
           )}
