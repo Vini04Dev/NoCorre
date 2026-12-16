@@ -13,6 +13,12 @@ export const RECURSOS_PRO = [
     texto: "Quilometragem, troca de óleo, pneus e relação: o app avisa quando estiver chegando a hora de cada manutenção.",
   },
   {
+    chave: "resumo",
+    icone: "/icones/calendario-linha.svg",
+    titulo: "Resumo da semana",
+    texto: "Toda segunda, o resumo da semana que passou: receita, despesa, entregas, km rodados e quanto rende cada km e cada real de combustível.",
+  },
+  {
     chave: "tema",
     icone: "/icones/tema.svg",
     titulo: "Tema do app",

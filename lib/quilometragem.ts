@@ -120,3 +120,17 @@ export function historicoPorMes(leituras: Leitura[], agora = new Date()): MesDoH
   }
   return [...meses.values()];
 }
+
+/**
+ * Até onde as leituras cobrem o intervalo: precisa de uma leitura antes (ou no
+ * começo) e outra depois. `ate` é a última leitura quando ela cai antes do fim
+ * (a conta vale só até ali); null quando cobre tudo. Sem cobertura, `medido` é false.
+ */
+export function coberturaDoOdometro(leituras: Leitura[], inicio: Date, fim: Date) {
+  const tempos = leituras.map((l) => Date.parse(l.registrado_em)).sort((a, b) => a - b);
+  const temAntes = tempos.some((t) => t <= inicio.getTime());
+  const dentroOuDepois = tempos.filter((t) => t > inicio.getTime());
+  if (!dentroOuDepois.length || (!temAntes && dentroOuDepois.length < 2)) return { medido: false, ate: null };
+  const ultima = dentroOuDepois[dentroOuDepois.length - 1];
+  return { medido: true, ate: ultima < fim.getTime() ? new Date(ultima) : null };
+}

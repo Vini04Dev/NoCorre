@@ -1,4 +1,4 @@
-import { contaComoEntrega } from "./categorias-padrao";
+import { contaComoEntrega } from "./categorias-padrao.ts";
 
 type ReceitaTotal = { tipo: string; valor_total: number | null; quantidade: number; status_pagamento: "pago" | "pendente" };
 /** `do_corre` ausente (antes da migration) conta como do corre, como sempre contou. */
