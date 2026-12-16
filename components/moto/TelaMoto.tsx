@@ -26,6 +26,7 @@ import {
 import { CarrosselMoto } from "./CarrosselMoto";
 import { PrimeiraVisitaMoto } from "./ConfigurarMoto";
 import { EmBreve } from "./EmBreveMoto";
+import { HistoricoKm } from "./HistoricoKm";
 
 const somenteNumeros = (texto: string) => texto.replace(/\D/g, "").slice(0, 7);
 
@@ -196,6 +197,8 @@ export function TelaMoto() {
       <Botao type="button" onClick={() => setPainel({ tipo: "km" })}>
         Atualizar quilometragem
       </Botao>
+
+      <HistoricoKm leituras={quilometragem.data?.leituras ?? []} />
 
       <section className="flex flex-col gap-1.5">
         <h2 className="text-[11px] font-semibold tracking-[0.66px] text-cinza">MANUTENÇÃO · TOQUE PARA AJUSTAR</h2>

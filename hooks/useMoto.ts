@@ -74,10 +74,22 @@ export function useRegistrarKm() {
   });
 }
 
-/**
- * Primeira configuração: odômetro atual e os itens padrão, todos contando a
- * partir de agora (a pessoa corrige a última troca de cada um se souber).
- */
+/** Corrige o valor de uma leitura do histórico (digitou errado). A data fica a mesma. */
+export function useCorrigirLeitura() {
+  return useMutacaoMoto(async ({ id, km }: { id: string; km: number }) => {
+    const { error } = await criarClienteNavegador().from("moto_quilometragem").update({ km }).eq("id", id);
+    if (error) throw new Error(traduzirErroBanco(error));
+  });
+}
+
+/** Apaga uma leitura do histórico. A tela não oferece isso para a única leitura (voltaria à primeira visita). */
+export function useExcluirLeitura() {
+  return useMutacaoMoto(async (id: string) => {
+    const { error } = await criarClienteNavegador().from("moto_quilometragem").delete().eq("id", id);
+    if (error) throw new Error(traduzirErroBanco(error));
+  });
+}
+
 /**
  * Primeira configuração: odômetro de agora e, por peça, quanto do intervalo já
  * foi rodado (0 = trocou agora, 1,1 = passou 10% da troca). O km da última
