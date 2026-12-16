@@ -93,3 +93,30 @@ export function limitesDaLeitura(leituras: Leitura[], id: string) {
   const i = ordem.findIndex((l) => l.id === id);
   return { minimo: ordem[i - 1]?.km ?? 0, maximo: ordem[i + 1]?.km ?? null };
 }
+
+const NOMES_MES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+/** Um mês do histórico: as leituras dele (mais nova primeiro) e quanto rodou no mês. */
+export type MesDoHistorico = { chave: string; nome: string; trechos: Trecho[]; rodado: number };
+
+/**
+ * Leituras agrupadas por mês, do mais recente para o mais antigo. O total do
+ * mês usa a mesma divisão por dias de `rodadoEntre`, então bate com o "Rodou
+ * neste mês". Só entram meses com alguma leitura; o ano aparece quando não é o atual.
+ */
+export function historicoPorMes(leituras: Leitura[], agora = new Date()): MesDoHistorico[] {
+  const meses = new Map<string, MesDoHistorico>();
+  for (const trecho of trechosDoOdometro(leituras)) {
+    const d = new Date(trecho.leitura.registrado_em);
+    const chave = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    let mes = meses.get(chave);
+    if (!mes) {
+      const rodado = rodadoEntre(leituras, new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 1));
+      const nome = NOMES_MES[d.getMonth()] + (d.getFullYear() === agora.getFullYear() ? "" : ` de ${d.getFullYear()}`);
+      mes = { chave, nome, trechos: [], rodado };
+      meses.set(chave, mes);
+    }
+    mes.trechos.push(trecho);
+  }
+  return [...meses.values()];
+}

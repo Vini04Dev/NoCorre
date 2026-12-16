@@ -1,7 +1,7 @@
 // Histórico do odômetro (lib/quilometragem.ts). Rodar: npm run testar
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { limitesDaLeitura, mediaPorDia, rodadoEntre, trechosDoOdometro } from "../lib/quilometragem.ts";
+import { historicoPorMes, limitesDaLeitura, mediaPorDia, rodadoEntre, trechosDoOdometro } from "../lib/quilometragem.ts";
 
 const leitura = (id, km, quando) => ({ id, km, registrado_em: new Date(quando).toISOString() });
 
@@ -51,4 +51,24 @@ test("correção de uma leitura fica entre a anterior e a seguinte", () => {
   assert.deepEqual(limitesDaLeitura(leituras, "b"), { minimo: 19000, maximo: 19500 });
   assert.deepEqual(limitesDaLeitura(leituras, "c"), { minimo: 19300, maximo: null });
   assert.deepEqual(limitesDaLeitura(leituras, "a"), { minimo: 0, maximo: 19300 });
+});
+
+test("histórico por mês: mais recente primeiro, com o total do mês dividido por dias", () => {
+  const virada = [
+    leitura("n1", 1000, "2026-11-25T12:00:00"),
+    leitura("n2", 1200, "2026-11-29T12:00:00"),
+    leitura("d1", 1600, "2026-12-03T12:00:00"),
+  ];
+  const meses = historicoPorMes(virada, new Date(2026, 11, 10));
+  assert.deepEqual(
+    meses.map((m) => [m.nome, m.trechos.map((t) => t.leitura.id)]),
+    [
+      ["Dezembro", ["d1"]],
+      ["Novembro", ["n2", "n1"]],
+    ],
+  );
+  // 29/11 12h → 03/12 12h: 400 km em 4 dias; 1,5 dia em novembro (150 km) e 2,5 em dezembro (250 km).
+  assert.equal(meses[1].rodado, 200 + 150);
+  assert.equal(meses[0].rodado, 250);
+  assert.equal(historicoPorMes(virada, new Date(2027, 0, 5))[0].nome, "Dezembro de 2026");
 });

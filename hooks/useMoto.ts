@@ -36,6 +36,36 @@ export function useQuilometragem(ativo = true) {
   });
 }
 
+/**
+ * Leituras dos últimos `meses` meses (o atual conta como um) para o histórico,
+ * mais a última leitura de antes desse período. Ela não aparece na lista, mas
+ * dá o ponto de partida: sem ela a leitura mais antiga ficaria sem "quanto
+ * rodou" e o total do primeiro mês sairia menor. Também diz se há meses
+ * anteriores para carregar.
+ */
+export function useHistoricoKm(meses: number, ativo = true) {
+  return useQuery({
+    enabled: ativo,
+    queryKey: [...CHAVE, "historico", meses],
+    queryFn: async () => {
+      const hoje = new Date();
+      const desde = new Date(hoje.getFullYear(), hoje.getMonth() - (meses - 1), 1);
+      const supabase = criarClienteNavegador();
+      const [periodo, anterior] = await Promise.all([
+        supabase.from("moto_quilometragem").select("id, km, registrado_em").gte("registrado_em", desde.toISOString()).order("registrado_em", { ascending: false }),
+        supabase.from("moto_quilometragem").select("id, km, registrado_em").lt("registrado_em", desde.toISOString()).order("registrado_em", { ascending: false }).limit(1),
+      ]);
+      const erro = periodo.error ?? anterior.error;
+      if (erro) {
+        if (tabelaAusente(erro)) return { leituras: [], desde, temAnteriores: false };
+        throw new Error(traduzirErroBanco(erro));
+      }
+      const antes = anterior.data ?? [];
+      return { leituras: [...(periodo.data ?? []), ...antes], desde, temAnteriores: antes.length > 0 };
+    },
+  });
+}
+
 /** Itens de manutenção da pessoa, na ordem dos padrões. */
 export function useComponentes(ativo = true) {
   return useQuery({
