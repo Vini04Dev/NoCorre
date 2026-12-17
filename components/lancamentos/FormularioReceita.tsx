@@ -36,8 +36,19 @@ const SITUACOES: { valor: StatusPagamento; rotulo: string; cor: string }[] = [
 
 type Erros = { cliente?: string; categoria?: string; quantidade?: string; valor?: string };
 
-/** Lança uma receita nova ou, recebendo `receita`, edita a existente. */
-export function FormularioReceita({ receita, dataInicial }: { receita?: Receita; dataInicial?: string }) {
+/**
+ * Lança uma receita nova ou, recebendo `receita`, edita a existente.
+ * `topo` entra logo abaixo do cabeçalho (o "Do corre | Pessoal" da receita nova).
+ */
+export function FormularioReceita({
+  receita,
+  dataInicial,
+  topo,
+}: {
+  receita?: Receita;
+  dataInicial?: string;
+  topo?: React.ReactNode;
+}) {
   const router = useRouter();
   const idCliente = useId();
   const { data: clientes, isPending: carregandoClientes } = useClientes();
@@ -97,6 +108,7 @@ export function FormularioReceita({ receita, dataInicial }: { receita?: Receita;
     return (
       <main className="flex flex-col gap-8 px-5 pt-[calc(env(safe-area-inset-top)+12px)]">
         {cabecalho}
+        {topo}
         <PrimeiroCliente aoFechar={() => router.push("/")} />
       </main>
     );
@@ -106,6 +118,7 @@ export function FormularioReceita({ receita, dataInicial }: { receita?: Receita;
     <form onSubmit={enviar} noValidate className="flex min-h-dvh flex-col">
       <div className="flex flex-col gap-3 px-5 pt-[calc(env(safe-area-inset-top)+12px)]">
         {cabecalho}
+        {topo}
         <AvisoErro mensagem={salvar.error?.message} />
 
         <div className="flex flex-col gap-[5px]">
