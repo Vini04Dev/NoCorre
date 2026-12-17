@@ -12,6 +12,7 @@ import { formatarKm } from "@/lib/moto";
 import { chaveDaSemana, type ResumoDaSemana } from "@/lib/resumo-semanal";
 
 const DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+const DIAS_LONGOS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 /** Preferência do aviso de segunda no Início (o resumo continua no extrato). */
@@ -106,7 +107,7 @@ function Legenda() {
   );
 }
 
-type Icone = "receita" | "pendente" | "despesa" | "saldo" | "entregas" | "km" | "combustivel";
+type Icone = "receita" | "pendente" | "despesa" | "saldo" | "destaque" | "entregas" | "km" | "combustivel";
 
 /** Ícones de linha do resumo, na cor do texto (seguem o tema). */
 function IconeResumo({ nome, tamanho = 24 }: { nome: Icone; tamanho?: number }) {
@@ -126,6 +127,7 @@ function IconeResumo({ nome, tamanho = 24 }: { nome: Icone; tamanho?: number }) 
         <circle cx="16" cy="13.5" r="1.2" />
       </>
     ),
+    destaque: <path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8Z" />,
     entregas: (
       <>
         {/* A mesma moto do ícone do app (moto-linha.svg), na cor do texto. */}
@@ -171,6 +173,18 @@ type ItemDoResumo = {
 
 const plural = (n: number, um: string, varios: string) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${n === 1 ? um : varios}`;
 
+/** O que a quantidade quer dizer em cada categoria de receita (o fixo não tem quantidade que importe). */
+function quantidadeDaCategoria(tipo: string, quantidade: number) {
+  const nomes: Record<string, [string, string]> = {
+    Entrega: ["entrega", "entregas"],
+    Corrida: ["corrida", "corridas"],
+    Gorjeta: ["gorjeta", "gorjetas"],
+  };
+  if (tipo === "Fixo") return "Pago pelo estabelecimento";
+  const nome = nomes[tipo];
+  return nome ? plural(quantidade, nome[0], nome[1]) : `Quantidade: ${quantidade.toLocaleString("pt-BR")}`;
+}
+
 /** Os números do resumo, na ordem da retrospectiva. Cada um só entra quando há dados para ele. */
 function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
   const itens: ItemDoResumo[] = [];
@@ -184,8 +198,11 @@ function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
       formato: moeda,
       cor: "text-positivo",
       frase: "Tudo o que entrou na semana. Só conta o que já foi pago.",
+      // Do corre aberto por categoria (gorjeta à parte da entrega); sem nada pago do corre, só a linha zerada.
       detalhes: [
-        { rotulo: "Do corre", ajuda: "Entregas, corridas e gorjetas pagas", valor: moeda(receita.corre) },
+        ...(receita.categorias.length
+          ? receita.categorias.map((cat) => ({ rotulo: cat.tipo, ajuda: quantidadeDaCategoria(cat.tipo, cat.quantidade), valor: moeda(cat.valor) }))
+          : [{ rotulo: "Do corre", ajuda: "Entregas, corridas e gorjetas pagas", valor: moeda(receita.corre) }]),
         ...(receita.pessoal > 0 ? [{ rotulo: "Pessoal", ajuda: "Salário, bolsa e outras entradas", valor: moeda(receita.pessoal) }] : []),
       ],
     });
@@ -235,6 +252,35 @@ function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
       frase: negativo ? "As despesas passaram a receita nesta semana." : "O que ficou depois de tirar as despesas da receita.",
       detalhes: [],
     });
+  }
+  const { melhorDia: dia, clienteDestaque: cliente } = resumo;
+  if (dia || cliente) {
+    const linhaCliente = cliente
+      ? { rotulo: cliente.nome, ajuda: `Quem mais pagou: ${cliente.parte}% da receita do corre`, valor: moeda(cliente.valor) }
+      : null;
+    itens.push(
+      dia
+        ? {
+            chave: "destaque",
+            icone: "destaque",
+            rotulo: "MELHOR DIA",
+            valor: dia.valor,
+            formato: moeda,
+            cor: "text-positivo",
+            frase: `${DIAS_LONGOS[dia.dia]} foi o dia que mais rendeu na semana, contando a receita do corre já paga.`,
+            detalhes: linhaCliente ? [linhaCliente] : [],
+          }
+        : {
+            chave: "destaque",
+            icone: "destaque",
+            rotulo: "QUEM MAIS PAGOU",
+            valor: cliente!.valor,
+            formato: moeda,
+            cor: "text-positivo",
+            frase: `${cliente!.nome} trouxe ${cliente!.parte}% da receita do corre já paga na semana.`,
+            detalhes: [],
+          },
+    );
   }
   if (e) {
     itens.push({

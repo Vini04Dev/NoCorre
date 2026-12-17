@@ -31,7 +31,7 @@ test("resumo com tudo lançado", () => {
       { id: "b", km: 1300, registrado_em: em(14, 8) },
     ],
   });
-  assert.deepEqual(r.receita, { total: 160, corre: 150, pessoal: 10 });
+  assert.deepEqual(r.receita, { total: 160, corre: 150, pessoal: 10, categorias: [{ tipo: "Entrega", valor: 150, quantidade: 15 }] });
   assert.deepEqual(r.despesa, { total: 70, corre: 30, pessoal: 40 });
   assert.equal(r.pendentes, 20);
   assert.deepEqual(r.semLancamento, [4, 5, 6]); // sex, sáb, dom
@@ -203,4 +203,40 @@ test("caso da conta teste: fixo pago, entrega e corrida pendentes", () => {
   // Combustível conta toda a receita do corre, fixo incluído.
   assert.equal(r.combustivel.receitaPorReal, 3.6);
   assert.equal(r.combustivel.receitaComAReceber, 4.9);
+});
+
+test("receita por categoria, melhor dia e cliente que mais pagou (só o que foi pago)", () => {
+  const r = resumirSemana({
+    ...vazio,
+    receitas: [
+      { tipo: "Entrega", valor_total: 80, quantidade: 10, status_pagamento: "pago", data_hora: em(7), cliente_id: "a", clientes: { nome: "App A" } },
+      { tipo: "Gorjeta", valor_total: 15, quantidade: 3, status_pagamento: "pago", data_hora: em(11), cliente_id: "a", clientes: { nome: "App A" } },
+      { tipo: "Fixo", valor_total: 100, quantidade: 1, status_pagamento: "pago", data_hora: em(9), cliente_id: "b", clientes: { nome: "Pizzaria" } },
+      { tipo: "Entrega", valor_total: 500, quantidade: 50, status_pagamento: "pendente", data_hora: em(12), cliente_id: "c", clientes: { nome: "Central" } },
+    ],
+  });
+  assert.deepEqual(
+    r.receita.categorias.map((c) => [c.tipo, c.valor, c.quantidade]),
+    [["Fixo", 100, 1], ["Entrega", 80, 10], ["Gorjeta", 15, 3]],
+  );
+  assert.deepEqual(r.melhorDia, { dia: 2, valor: 100 }); // quarta; o pendente de sábado não conta
+  assert.deepEqual(r.clienteDestaque, { nome: "Pizzaria", valor: 100, parte: 51 });
+});
+
+test("um dia só e um cliente só: sem melhor dia nem cliente destaque", () => {
+  const r = resumirSemana({
+    ...vazio,
+    receitas: [{ tipo: "Entrega", valor_total: 80, quantidade: 10, status_pagamento: "pago", data_hora: em(7), cliente_id: "a", clientes: { nome: "App A" } }],
+  });
+  assert.equal(r.melhorDia, null);
+  assert.equal(r.clienteDestaque, null);
+  assert.equal(r.receita.categorias.length, 1);
+});
+
+test("empate no melhor dia fica com o primeiro da semana", () => {
+  const r = resumirSemana({
+    ...vazio,
+    receitas: [11, 8].map((dia) => ({ tipo: "Entrega", valor_total: 50, quantidade: 5, status_pagamento: "pago", data_hora: em(dia) })),
+  });
+  assert.deepEqual(r.melhorDia, { dia: 1, valor: 50 }); // terça antes de sexta
 });

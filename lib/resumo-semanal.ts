@@ -11,7 +11,15 @@ import { intervaloDoPeriodo } from "./periodo.ts";
 import { coberturaDoOdometro, rodadoEntre, type Leitura } from "./quilometragem.ts";
 import { calcularTotais } from "./totais.ts";
 
-type ReceitaSemana = { tipo: string; valor_total: number | null; quantidade: number; status_pagamento: "pago" | "pendente"; data_hora: string };
+type ReceitaSemana = {
+  tipo: string;
+  valor_total: number | null;
+  quantidade: number;
+  status_pagamento: "pago" | "pendente";
+  data_hora: string;
+  cliente_id?: string;
+  clientes?: { nome: string } | null;
+};
 type DespesaSemana = { tipo: string; valor_total: number | null; do_corre?: boolean; data_hora: string };
 type EntradaSemana = { valor: number; data_hora: string };
 
@@ -53,6 +61,19 @@ export function diasLancados(receitas: { data_hora: string }[], despesas: { data
   return dias;
 }
 
+/** Soma em centavos agrupando por uma chave; devolve do maior para o menor valor. */
+function agrupar<T>(lista: T[], chave: (item: T) => string, valor: (item: T) => number, quantidade: (item: T) => number = () => 1) {
+  const grupos = new Map<string, { chave: string; centavos: number; quantidade: number }>();
+  for (const item of lista) {
+    const k = chave(item);
+    const g = grupos.get(k) ?? { chave: k, centavos: 0, quantidade: 0 };
+    g.centavos += Math.round(valor(item) * 100);
+    g.quantidade += quantidade(item);
+    grupos.set(k, g);
+  }
+  return [...grupos.values()].map((g) => ({ chave: g.chave, valor: g.centavos / 100, quantidade: g.quantidade })).sort((a, b) => b.valor - a.valor);
+}
+
 const divisao = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) / 100 : null);
 
 export function resumirSemana(dados: {
@@ -82,11 +103,32 @@ export function resumirSemana(dados: {
   const valorEntregas = centavos(deEntrega);
   const comAReceber = totais.pendentes > 0 ? totais.recebidos + totais.pendentes : null;
 
+  // Destaques da receita do corre já paga (regra 1): por categoria, por dia e por cliente.
+  const pagas = receitas.filter((r) => r.status_pagamento === "pago" && (r.valor_total ?? 0) > 0);
+  const categorias = agrupar(pagas, (r) => r.tipo, (r) => r.valor_total ?? 0, (r) => r.quantidade).map((g) => ({
+    tipo: g.chave,
+    valor: g.valor,
+    quantidade: g.quantidade,
+  }));
+  const porDia = agrupar(pagas, (r) => String(diaDaSemana(r.data_hora, inicio)), (r) => r.valor_total ?? 0).filter((g) => {
+    const i = Number(g.chave);
+    return i >= 0 && i < 7;
+  });
+  // Melhor dia só faz sentido com mais de um dia; empate fica com o primeiro da semana.
+  const melhor = porDia.length > 1 ? porDia.filter((g) => g.valor === porDia[0].valor).sort((a, b) => Number(a.chave) - Number(b.chave))[0] : null;
+  const porCliente = agrupar(pagas, (r) => r.cliente_id ?? r.clientes?.nome ?? "", (r) => r.valor_total ?? 0).filter((g) => g.chave);
+  // Cliente que mais rendeu só com mais de um cliente (quem trabalha para um só já sabe).
+  const topo = porCliente.length > 1 ? porCliente[0] : null;
+  const nomeDoTopo = topo ? (pagas.find((r) => (r.cliente_id ?? r.clientes?.nome) === topo.chave)?.clientes?.nome ?? null) : null;
+
   return {
     vazia: receitas.length + despesas.length + entradas.length === 0,
     dias,
     semLancamento: dias.flatMap((d, i) => (d.receita || d.despesa ? [] : [i])),
-    receita: receitas.length + entradas.length ? { total: totais.recebidosTotal, corre: totais.recebidos, pessoal: totais.entradas } : null,
+    receita: receitas.length + entradas.length ? { total: totais.recebidosTotal, corre: totais.recebidos, pessoal: totais.entradas, categorias } : null,
+    melhorDia: melhor ? { dia: Number(melhor.chave), valor: melhor.valor } : null,
+    clienteDestaque:
+      topo && nomeDoTopo ? { nome: nomeDoTopo, valor: topo.valor, parte: totais.recebidos > 0 ? Math.round((topo.valor / totais.recebidos) * 100) : 0 } : null,
     despesa: despesas.length ? { total: totais.despesas, corre: totais.despesasCorre, pessoal: totais.despesasPessoais } : null,
     sobrou: totais.saldo,
     pendentes: totais.pendentes > 0 ? totais.pendentes : null,
