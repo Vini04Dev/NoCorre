@@ -392,7 +392,7 @@ function Cena({ item }: { item: ItemDoResumo }) {
  */
 export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
   const [voltar, setVoltar] = useState(1);
-  const { inicio, fim, resumo, carregando, erro } = useResumoSemanal(voltar);
+  const { inicio, fim, resumo, carregando, erro, tentarDeNovo } = useResumoSemanal(voltar);
   const [fase, setFase] = useState<"capa" | "historia" | "completo">("capa");
   const [passo, setPasso] = useState(0);
   const [diaParaLancar, setDiaParaLancar] = useState<string | null>(null);
@@ -406,10 +406,11 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
 
   useEffect(() => {
     sair.current?.focus();
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && aoFechar();
+    // Com o painel de lançar aberto por cima, o Esc é dele: fecha só o painel.
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && !diaParaLancar && aoFechar();
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
-  }, [aoFechar, etapa]);
+  }, [aoFechar, etapa, diaParaLancar]);
 
   // Viu o resumo da semana passada até o fim: o cartão do Início some.
   useEffect(() => {
@@ -459,7 +460,8 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
 
   // Capa e retrospectiva: cartão no meio da tela.
   if (etapa !== "completo") {
-    const item = etapa === "historia" ? itens[passo] : null;
+    // Se os números mudarem no meio (lançamento novo noutra aba), fica no último passo que existe.
+    const item = etapa === "historia" ? itens[Math.min(passo, itens.length - 1)] : null;
     return (
       <div className="fixed inset-0 z-50 grid place-items-center bg-black/65 px-4 backdrop-blur-[3px]">
         <div role="dialog" aria-modal aria-labelledby="resumo-semana-titulo" className="entrar-janela w-full max-w-[400px] overflow-hidden rounded-[22px] bg-fundo shadow-cartao">
@@ -501,7 +503,12 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
           ) : (
             <div className="flex flex-col gap-3 px-5 pt-5 pb-5">
               {erro ? (
-                <p className="py-8 text-center text-[13px] text-negativo">{erro.message}</p>
+                <div className="flex flex-col items-center gap-3 py-5 text-center">
+                  <p className="text-[13px] text-negativo">{erro.message}</p>
+                  <button type="button" onClick={tentarDeNovo} className="text-[13px] font-bold text-dourado-texto">
+                    Tentar de novo
+                  </button>
+                </div>
               ) : carregando || !resumo ? (
                 <p className="py-8 text-center text-[13px] text-cinza-escuro">Carregando...</p>
               ) : itens.length === 0 ? (

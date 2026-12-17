@@ -28,6 +28,7 @@ export function traduzirErroBanco(
     case "23514": // check_violation
       return "Algum campo está com um valor inválido.";
     default:
-      return "Não foi possível salvar. Verifique sua conexão e tente de novo.";
+      // Vale para leitura e para gravação: as telas que só buscam dados também caem aqui.
+      return "Não foi possível falar com o servidor. Verifique sua conexão e tente de novo.";
   }
 }

@@ -21,5 +21,15 @@ export function useResumoSemanal(voltar: number, ativo = true) {
   const resumo = dados
     ? resumirSemana({ ...dados, leituras: km.data?.leituras ?? [], inicio, fim })
     : null;
-  return { inicio, fim, resumo, carregando: ativo && (movimentacoes.isPending || km.isPending), erro: movimentacoes.error };
+  return {
+    inicio,
+    fim,
+    resumo,
+    carregando: ativo && (movimentacoes.isPending || km.isPending),
+    erro: movimentacoes.error,
+    tentarDeNovo: () => {
+      void movimentacoes.refetch();
+      void km.refetch();
+    },
+  };
 }
