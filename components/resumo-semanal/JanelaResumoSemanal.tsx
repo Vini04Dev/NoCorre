@@ -169,6 +169,8 @@ type ItemDoResumo = {
   /** O que é esse número, em uma frase. */
   frase: string;
   detalhes: Detalhe[];
+  /** Só no resumo completo, sem passo próprio na retrospectiva. */
+  soNoFinal?: boolean;
 };
 
 const plural = (n: number, um: string, varios: string) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${n === 1 ? um : varios}`;
@@ -262,6 +264,7 @@ function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
       dia
         ? {
             chave: "destaque",
+            soNoFinal: true,
             icone: "destaque",
             rotulo: "MELHOR DIA",
             valor: dia.valor,
@@ -272,6 +275,7 @@ function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
           }
         : {
             chave: "destaque",
+            soNoFinal: true,
             icone: "destaque",
             rotulo: "QUEM MAIS PAGOU",
             valor: cliente!.valor,
@@ -487,8 +491,9 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
   const sair = useRef<HTMLButtonElement>(null);
 
   const itens = resumo ? itensDoResumo(resumo) : [];
+  const passos = itens.filter((it) => !it.soNoFinal);
   // Se a semana mudar e não houver números (ou der erro), a retrospectiva não tem o que mostrar.
-  const etapa = fase !== "capa" && (!resumo || itens.length === 0) ? "capa" : fase;
+  const etapa = fase !== "capa" && (!resumo || passos.length === 0) ? "capa" : fase;
 
   useEffect(() => {
     sair.current?.focus();
@@ -503,7 +508,7 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
     if (etapa === "completo" && voltar === 1) marcarVisto(true);
   }, [etapa, voltar, marcarVisto]);
 
-  const avancar = () => (passo + 1 < itens.length ? setPasso(passo + 1) : setFase("completo"));
+  const avancar = () => (passo + 1 < passos.length ? setPasso(passo + 1) : setFase("completo"));
   const mudarSemana = (p: number) => {
     setVoltar((v) => Math.max(1, v + p));
     setFase("capa");
@@ -547,7 +552,7 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
   // Capa e retrospectiva: cartão no meio da tela.
   if (etapa !== "completo") {
     // Se os números mudarem no meio (lançamento novo noutra aba), fica no último passo que existe.
-    const item = etapa === "historia" ? itens[Math.min(passo, itens.length - 1)] : null;
+    const item = etapa === "historia" ? passos[Math.min(passo, passos.length - 1)] : null;
     return (
       <div className="fixed inset-0 z-50 grid place-items-center bg-black/65 px-4 backdrop-blur-[3px]">
         <div role="dialog" aria-modal aria-labelledby="resumo-semana-titulo" className="entrar-janela w-full max-w-[400px] overflow-hidden rounded-[22px] bg-fundo shadow-cartao">
@@ -558,8 +563,8 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
                 <h2 id="resumo-semana-titulo" className="text-center text-lg font-extrabold">
                   {nomeDaSemana(inicio, fim)}
                 </h2>
-                <div className="mt-3 flex gap-1 px-1" role="progressbar" aria-valuemin={1} aria-valuemax={itens.length} aria-valuenow={passo + 1}>
-                  {itens.map((it, i) => (
+                <div className="mt-3 flex gap-1 px-1" role="progressbar" aria-valuemin={1} aria-valuemax={passos.length} aria-valuenow={passo + 1}>
+                  {passos.map((it, i) => (
                     <span key={it.chave} className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
                       <span className={`block h-full rounded-full bg-dourado transition-[width] duration-500 ${i <= passo ? "w-full" : "w-0"}`} />
                     </span>
@@ -576,13 +581,13 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
               <Cena key={`${voltar}-${item.chave}`} item={item} />
               <span className="flex flex-col items-center gap-1">
                 <span className="flex items-center gap-1 text-[13px] font-bold text-dourado-texto">
-                  <span className="animate-pulse">{passo + 1 < itens.length ? "Toque para continuar" : "Toque para ver o resumo completo"}</span>
+                  <span className="animate-pulse">{passo + 1 < passos.length ? "Toque para continuar" : "Toque para ver o resumo completo"}</span>
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="seta-anda">
                     <path d="m9 6 6 6-6 6" />
                   </svg>
                 </span>
                 <span className="text-[11px] text-cinza-escuro">
-                  {passo + 1} de {itens.length}
+                  {passo + 1} de {passos.length}
                 </span>
               </span>
             </button>
