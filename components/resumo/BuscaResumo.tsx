@@ -98,6 +98,11 @@ export function BuscaResumo({ filtros, aoMudar }: Props) {
       rotulo: `Despesa: ${ROTULO_GASTO[g].toLowerCase()}`,
       tirar: { gastos: (filtros.gastos ?? []).filter((x) => x !== g) },
     })),
+    ...(filtros.recebidos ?? []).map((r) => ({
+      chave: `recebido-${r}`,
+      rotulo: `Recebido: ${ROTULO_GASTO[r].toLowerCase()}`,
+      tirar: { recebidos: (filtros.recebidos ?? []).filter((x) => x !== r) },
+    })),
     ...filtros.formas.map((f) => ({
       chave: `forma-${f}`,
       rotulo: ROTULO_FORMA[f],

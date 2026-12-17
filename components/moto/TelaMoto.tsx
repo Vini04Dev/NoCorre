@@ -26,6 +26,7 @@ import {
 import { CarrosselMoto } from "./CarrosselMoto";
 import { PrimeiraVisitaMoto } from "./ConfigurarMoto";
 import { EmBreve } from "./EmBreveMoto";
+import { HistoricoKm } from "./HistoricoKm";
 
 const somenteNumeros = (texto: string) => texto.replace(/\D/g, "").slice(0, 7);
 
@@ -132,6 +133,8 @@ export function TelaMoto() {
   const componentes = useComponentes(ehPro);
   const [painel, setPainel] = useState<{ tipo: "km" } | { tipo: "componente"; componente: Componente } | { tipo: "zerar" } | null>(null);
   const zerar = useZerarMoto();
+  // Uma parte por vez, para a tela não virar uma lista comprida.
+  const [aba, setAba] = useState<"manutencao" | "quilometragem">("manutencao");
 
   const cabecalho = <CabecalhoTela titulo="Saúde da moto" voltarPara="/" tituloGrande acao={<SeloPro />} />;
   const casca = (conteudo: React.ReactNode) => (
@@ -197,40 +200,63 @@ export function TelaMoto() {
         Atualizar quilometragem
       </Botao>
 
-      <section className="flex flex-col gap-1.5">
-        <h2 className="text-[11px] font-semibold tracking-[0.66px] text-cinza">MANUTENÇÃO · TOQUE PARA AJUSTAR</h2>
-        <ul className="flex flex-col gap-2">
-          {calculados.map(({ componente, fracao, faltam, situacao }) => (
-            <li key={componente.id}>
-              <button
-                type="button"
-                onClick={() => setPainel({ tipo: "componente", componente })}
-                className="flex w-full flex-col gap-1.5 rounded-[12px] border border-black/8 bg-white px-3.5 py-3 text-left shadow-cartao"
-              >
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="text-[13px] font-semibold">{componente.nome}</span>
-                  <span className="text-[11px] font-semibold" style={{ color: COR_SITUACAO[situacao] }}>
-                    {ROTULO_SITUACAO[situacao]}
+      <div className="flex rounded-[10px] bg-cinza-fundo p-1">
+        {(
+          [
+            ["manutencao", "Manutenção"],
+            ["quilometragem", "Quilometragem"],
+          ] as const
+        ).map(([valor, rotulo]) => (
+          <button
+            key={valor}
+            type="button"
+            aria-pressed={aba === valor}
+            onClick={() => setAba(valor)}
+            className={`flex-1 rounded-lg py-2 text-[13px] ${aba === valor ? "bg-white font-semibold shadow-cartao" : "text-cinza-escuro"}`}
+          >
+            {rotulo}
+          </button>
+        ))}
+      </div>
+
+      {aba === "quilometragem" ? (
+        <HistoricoKm leituras={quilometragem.data?.leituras ?? []} />
+      ) : (
+        <section className="flex flex-col gap-1.5">
+          <h2 className="text-[11px] font-semibold tracking-[0.66px] text-cinza">TOQUE NUMA PEÇA PARA AJUSTAR</h2>
+          <ul className="flex flex-col gap-2">
+            {calculados.map(({ componente, fracao, faltam, situacao }) => (
+              <li key={componente.id}>
+                <button
+                  type="button"
+                  onClick={() => setPainel({ tipo: "componente", componente })}
+                  className="flex w-full flex-col gap-1.5 rounded-[12px] border border-black/8 bg-white px-3.5 py-3 text-left shadow-cartao"
+                >
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="text-[13px] font-semibold">{componente.nome}</span>
+                    <span className="text-[11px] font-semibold" style={{ color: COR_SITUACAO[situacao] }}>
+                      {ROTULO_SITUACAO[situacao]}
+                    </span>
                   </span>
-                </span>
-                <span className="h-2 overflow-hidden rounded-full bg-cinza-fundo">
-                  <span
-                    className="block h-full rounded-full transition-[width] duration-500"
-                    style={{ width: `${Math.min(fracao, 1) * 100}%`, background: COR_SITUACAO[situacao] }}
-                  />
-                </span>
-                <span className="text-[11px] text-cinza-escuro">
-                  {faltam >= 0 ? `Faltam ${formatarKm(faltam)}` : `Passou ${formatarKm(-faltam)}`} · troca a cada{" "}
-                  {formatarKm(componente.intervalo_km)}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="px-2 text-center text-[11px] text-cinza-escuro">
-          Intervalos sugeridos para uso de entrega. Ajuste cada um do jeito que você costuma trocar.
-        </p>
-      </section>
+                  <span className="h-2 overflow-hidden rounded-full bg-cinza-fundo">
+                    <span
+                      className="block h-full rounded-full transition-[width] duration-500"
+                      style={{ width: `${Math.min(fracao, 1) * 100}%`, background: COR_SITUACAO[situacao] }}
+                    />
+                  </span>
+                  <span className="text-[11px] text-cinza-escuro">
+                    {faltam >= 0 ? `Faltam ${formatarKm(faltam)}` : `Passou ${formatarKm(-faltam)}`} · troca a cada{" "}
+                    {formatarKm(componente.intervalo_km)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="px-2 text-center text-[11px] text-cinza-escuro">
+            Intervalos sugeridos para uso de entrega. Ajuste cada um do jeito que você costuma trocar.
+          </p>
+        </section>
+      )}
 
       {/* Trocou de moto ou cadastrou errado: recomeça pela primeira visita. */}
       <button type="button" onClick={() => setPainel({ tipo: "zerar" })} className="self-center py-1 text-xs font-semibold text-negativo">

@@ -54,8 +54,9 @@ async function buscarIntervalo(inicio: Date, fim: Date) {
 export const CHAVES_LANCAMENTOS = [["movimentacoes"], ["receitas"], ["despesas"], ["metas"]] as const;
 
 /** Receitas e despesas do período escolhido, mais recentes primeiro. */
-export function useMovimentacoes(periodo: FiltroPeriodo) {
+export function useMovimentacoes(periodo: FiltroPeriodo, ativo = true) {
   return useQuery({
+    enabled: ativo,
     queryKey: ["movimentacoes", periodo],
     queryFn: () => {
       const { inicio, fim } = intervaloDoPeriodo(periodo);

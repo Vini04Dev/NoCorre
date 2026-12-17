@@ -6,6 +6,7 @@ import { AvisoPrimeiroUso } from "@/components/home/AvisoPrimeiroUso";
 import { AvisoProChegou } from "@/components/pro/AvisoProChegou";
 import { CabecalhoHome } from "@/components/home/CabecalhoHome";
 import { CartaoModulo } from "@/components/home/CartaoModulo";
+import { CartaoResumoSemanal } from "@/components/resumo-semanal/CartaoResumoSemanal";
 import { LinhaUrgente } from "@/components/notificacoes/LinhaUrgente";
 import { ResumoPeriodo } from "@/components/home/ResumoPeriodo";
 import { classeFontesLanding } from "@/components/landing/fontes";
@@ -68,6 +69,7 @@ async function Home() {
             <LinhaUrgente />
           </Suspense>
           {/* Em cima do saldo: atualizar o km é a primeira coisa do dia de quem roda. */}
+          <CartaoResumoSemanal />
           <AtalhoMoto />
           <Secao titulo="MEU SALDO">
             <ResumoPeriodo />

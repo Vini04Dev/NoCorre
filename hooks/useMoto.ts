@@ -36,6 +36,36 @@ export function useQuilometragem(ativo = true) {
   });
 }
 
+/**
+ * Leituras dos últimos `meses` meses (o atual conta como um) para o histórico,
+ * mais a última leitura de antes desse período. Ela não aparece na lista, mas
+ * dá o ponto de partida: sem ela a leitura mais antiga ficaria sem "quanto
+ * rodou" e o total do primeiro mês sairia menor. Também diz se há meses
+ * anteriores para carregar.
+ */
+export function useHistoricoKm(meses: number, ativo = true) {
+  return useQuery({
+    enabled: ativo,
+    queryKey: [...CHAVE, "historico", meses],
+    queryFn: async () => {
+      const hoje = new Date();
+      const desde = new Date(hoje.getFullYear(), hoje.getMonth() - (meses - 1), 1);
+      const supabase = criarClienteNavegador();
+      const [periodo, anterior] = await Promise.all([
+        supabase.from("moto_quilometragem").select("id, km, registrado_em").gte("registrado_em", desde.toISOString()).order("registrado_em", { ascending: false }),
+        supabase.from("moto_quilometragem").select("id, km, registrado_em").lt("registrado_em", desde.toISOString()).order("registrado_em", { ascending: false }).limit(1),
+      ]);
+      const erro = periodo.error ?? anterior.error;
+      if (erro) {
+        if (tabelaAusente(erro)) return { leituras: [], desde, temAnteriores: false };
+        throw new Error(traduzirErroBanco(erro));
+      }
+      const antes = anterior.data ?? [];
+      return { leituras: [...(periodo.data ?? []), ...antes], desde, temAnteriores: antes.length > 0 };
+    },
+  });
+}
+
 /** Itens de manutenção da pessoa, na ordem dos padrões. */
 export function useComponentes(ativo = true) {
   return useQuery({
@@ -74,10 +104,22 @@ export function useRegistrarKm() {
   });
 }
 
-/**
- * Primeira configuração: odômetro atual e os itens padrão, todos contando a
- * partir de agora (a pessoa corrige a última troca de cada um se souber).
- */
+/** Corrige o valor de uma leitura do histórico (digitou errado). A data fica a mesma. */
+export function useCorrigirLeitura() {
+  return useMutacaoMoto(async ({ id, km }: { id: string; km: number }) => {
+    const { error } = await criarClienteNavegador().from("moto_quilometragem").update({ km }).eq("id", id);
+    if (error) throw new Error(traduzirErroBanco(error));
+  });
+}
+
+/** Apaga uma leitura do histórico. A tela não oferece isso para a única leitura (voltaria à primeira visita). */
+export function useExcluirLeitura() {
+  return useMutacaoMoto(async (id: string) => {
+    const { error } = await criarClienteNavegador().from("moto_quilometragem").delete().eq("id", id);
+    if (error) throw new Error(traduzirErroBanco(error));
+  });
+}
+
 /**
  * Primeira configuração: odômetro de agora e, por peça, quanto do intervalo já
  * foi rodado (0 = trocou agora, 1,1 = passou 10% da troca). O km da última

@@ -14,7 +14,7 @@ import { useContasFixas } from "@/hooks/useContasFixas";
 import { useExcluirLancamento, useMarcarComoPago } from "@/hooks/useLancamentos";
 import { useMeta } from "@/hooks/useMetas";
 import { useDespesa, useReceita, type Despesa, type Receita } from "@/hooks/useMovimentacoes";
-import { contaComoEntrega } from "@/lib/categorias-padrao";
+import { temQuantidade } from "@/lib/categorias-padrao";
 import { principalEntre } from "@/lib/carteiras";
 import { dataHoraCompleta } from "@/lib/data";
 import { formatarMoeda } from "@/lib/formatar";
@@ -93,7 +93,7 @@ function Conteudo({ titulo, receita, despesa }: { titulo: string; receita?: Rece
         ["Cliente", receita.clientes?.nome ?? "–"],
         ["Categoria", receita.tipo],
         ["Data e hora", dataHoraCompleta(new Date(receita.data_hora))],
-        ...(contaComoEntrega(receita.tipo) ? itens(receita.quantidade, receita.valor_unitario, "Quantidade") : []),
+        ...(temQuantidade(receita.tipo) ? itens(receita.quantidade, receita.valor_unitario, "Quantidade") : []),
         ["Total", valor],
         ["Pagamento", receita.forma_pagamento ? ROTULO_FORMA[receita.forma_pagamento] : "Não informado"],
         ...linha("Carteira", nomeCarteira),

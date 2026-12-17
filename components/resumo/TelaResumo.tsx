@@ -1,5 +1,6 @@
 "use client";
 
+import { BotaoResumoSemanal } from "@/components/resumo-semanal/CartaoResumoSemanal";
 import Image from "next/image";
 import { useState } from "react";
 import { CartaoSaldo } from "./CartaoSaldo";
@@ -96,6 +97,7 @@ export function TelaResumo({ dia }: { dia?: string }) {
       <header className="flex items-center justify-between">
         <h1 className="text-[22px] font-extrabold lg:text-3xl">Resumo</h1>
         <div className="flex items-center gap-2">
+        <BotaoResumoSemanal />
         <BotaoCarteira variante="tela" />
         <button
           type="button"

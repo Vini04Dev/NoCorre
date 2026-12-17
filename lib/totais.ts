@@ -1,4 +1,4 @@
-import { contaComoEntrega } from "./categorias-padrao";
+import { contaComoEntrega } from "./categorias-padrao.ts";
 
 type ReceitaTotal = { tipo: string; valor_total: number | null; quantidade: number; status_pagamento: "pago" | "pendente" };
 /** `do_corre` ausente (antes da migration) conta como do corre, como sempre contou. */
@@ -17,8 +17,8 @@ type EntradaTotal = { valor: number };
  *   trabalho rendeu, para quem trata a entrega como bico ou como renda única.
  * - Pendentes é o que falta receber e não entra no saldo.
  * - Entregas soma a quantidade das receitas do período, pagas ou não: conta o
- *   trabalho feito, não o dinheiro que entrou. O fixo do estabelecimento não
- *   é entrega e fica de fora.
+ *   trabalho feito, não o dinheiro que entrou. O fixo do estabelecimento e a
+ *   gorjeta não são serviço feito e ficam de fora.
  *
  * Soma em centavos para não acumular erro de ponto flutuante.
  */

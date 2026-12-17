@@ -24,6 +24,39 @@ export type Nota = {
 
 export const NOTAS: Nota[] = [
   {
+    versao: "0.0.9",
+    data: "2026-12-17",
+    titulo: "Sua semana em números",
+    resumo: "O Pro ganhou o resumo da semana, a Saúde da moto mostra o histórico do odômetro e lançar dinheiro de fora do corre ficou mais simples.",
+    destaques: [
+      {
+        icone: "/icones/calendario-linha.svg",
+        titulo: "Resumo da semana",
+        texto: "No Pro, quando a semana fecha, um cartão no Início avisa que o resumo está pronto. Veja receita, despesa, o que sobrou, o melhor dia e quem mais pagou. No Resumo, o ícone de calendário abre qualquer semana.",
+      },
+      {
+        icone: "/icones/moto-linha.svg",
+        titulo: "Histórico da quilometragem",
+        texto: "Na Saúde da moto, a aba Quilometragem mostra quanto você rodou na semana, no mês e por dia, e cada atualização do odômetro, mês a mês. Toque numa leitura para corrigir.",
+      },
+      {
+        icone: "/icones/entrada-linha.svg",
+        titulo: "Receita do corre ou pessoal",
+        texto: "No botão +, agora são só Receita e Despesa. Dentro da receita, escolha Do corre (entrega, corrida, gorjeta) ou Pessoal (salário, bolsa, ajuda), como já era na despesa.",
+      },
+      {
+        icone: "/icones/etiqueta-linha.svg",
+        titulo: "Gorjeta não conta como entrega",
+        texto: "A gorjeta continua somando na receita, mas sai da contagem de entregas no Início, nos Relatórios e nas metas.",
+      },
+      {
+        icone: "/icones/filtro.svg",
+        titulo: "Filtro de recebidos",
+        texto: "No Resumo, filtre os recebidos do corre ou os pessoais. No Início, tocar em Recebidos › Pessoais já abre o Resumo filtrado.",
+      },
+    ],
+  },
+  {
     versao: "0.0.8",
     data: "2026-12-07",
     titulo: "Seus dados na mão",

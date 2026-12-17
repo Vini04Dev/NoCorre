@@ -332,3 +332,83 @@ html[data-enfeite="natal"] .casca-app .natal-folga {
     margin: 14mm;
   }
 }
+
+/* Resumo da semana: cada bloco sobe e aparece, um depois do outro (atraso no style). */
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.surgir {
+  animation: surgir 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .surgir {
+    animation: none;
+  }
+}
+
+/* Retrospectiva do resumo: a janela cresce do centro, o ícone salta e o anel pulsa em volta. */
+@keyframes entrar-janela {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes icone-salta {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.25) rotate(7deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes anel-pulsa {
+  0% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+@keyframes seta-anda {
+  50% {
+    transform: translateX(3px);
+  }
+}
+.entrar-janela {
+  animation: entrar-janela 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.icone-salta {
+  animation: icone-salta 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.anel-pulsa {
+  animation: anel-pulsa 1.6s ease-out 0.8s infinite;
+}
+.seta-anda {
+  animation: seta-anda 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .entrar-janela,
+  .icone-salta,
+  .anel-pulsa,
+  .seta-anda {
+    animation: none;
+  }
+}
