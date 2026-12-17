@@ -40,6 +40,12 @@ test("resumo com tudo lançado", () => {
   assert.ok(r.km && r.km.total > 250 && r.km.total < 300);
   assert.equal(r.km.ate, null);
   assert.equal(r.combustivel.receitaPorReal, 5);
+  // Pago e a receber separados: 150 pagos em 15 entregas pagas; 170 em 17 contando os 20 pendentes.
+  assert.equal(r.entregas.aReceber, 2);
+  assert.equal(r.entregas.ganhoPorEntrega, 10);
+  assert.equal(r.entregas.ganhoComAReceber, 10);
+  assert.equal(r.combustivel.receitaComAReceber, 5.67);
+  assert.ok(r.km.ganhoComAReceber > r.km.ganhoPorKm);
 });
 
 test("sem dados de km nem combustível, os blocos somem em vez de mostrar zero", () => {
@@ -84,7 +90,7 @@ test("semana vazia: tudo null, sem dividir por zero", () => {
   assert.equal(r.sobrou, 0);
 });
 
-test("tudo pendente: receita zero, a receber cheio, sem média por entrega", () => {
+test("tudo pendente: sem média paga, só a média contando o que falta receber", () => {
   const r = resumirSemana({
     ...vazio,
     receitas: [{ tipo: "Entrega", valor_total: 80, quantidade: 8, status_pagamento: "pendente", data_hora: em(9) }],
@@ -92,7 +98,9 @@ test("tudo pendente: receita zero, a receber cheio, sem média por entrega", () 
   assert.equal(r.receita.total, 0);
   assert.equal(r.pendentes, 80);
   assert.equal(r.entregas.total, 8);
-  assert.equal(r.entregas.ganhoPorEntrega, 0);
+  assert.equal(r.entregas.aReceber, 8);
+  assert.equal(r.entregas.ganhoPorEntrega, null);
+  assert.equal(r.entregas.ganhoComAReceber, 10);
 });
 
 test("só despesa: falta na semana e nenhum bloco de receita", () => {
@@ -147,4 +155,32 @@ test("odômetro sem leitura na semana ou voltando para trás não gera km", () =
   ];
   const r = resumirSemana({ ...vazio, leituras });
   assert.equal(r.km, null);
+});
+
+test("sem pendentes, nenhuma conta com o que falta receber", () => {
+  const r = resumirSemana({
+    ...vazio,
+    receitas: [
+      { tipo: "Entrega", valor_total: 90, quantidade: 9, status_pagamento: "pago", data_hora: em(9) },
+      { tipo: "Fixo", valor_total: 60, quantidade: 1, status_pagamento: "pago", data_hora: em(9) },
+    ],
+  });
+  assert.equal(r.entregas.total, 9); // o fixo não é entrega
+  assert.equal(r.entregas.aReceber, 0);
+  assert.equal(r.entregas.ganhoPorEntrega, 16.67);
+  assert.equal(r.entregas.ganhoComAReceber, null);
+});
+
+test("corrida pendente conta como entrega a receber (só o fixo fica de fora)", () => {
+  const r = resumirSemana({
+    ...vazio,
+    receitas: [
+      { tipo: "Entrega", valor_total: 100, quantidade: 10, status_pagamento: "pago", data_hora: em(9) },
+      { tipo: "Corrida", valor_total: 30, quantidade: 1, status_pagamento: "pendente", data_hora: em(10) },
+    ],
+  });
+  assert.equal(r.entregas.total, 11);
+  assert.equal(r.entregas.aReceber, 1);
+  assert.equal(r.entregas.ganhoPorEntrega, 10);
+  assert.equal(r.entregas.ganhoComAReceber, 11.82);
 });

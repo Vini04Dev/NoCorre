@@ -6,6 +6,7 @@
  * Cada bloco só existe quando há dados para ele (null nos outros casos): quem
  * lança mais vê mais, e o resumo nunca mostra zero inventado nem divide por zero.
  */
+import { contaComoEntrega } from "./categorias-padrao.ts";
 import { intervaloDoPeriodo } from "./periodo.ts";
 import { coberturaDoOdometro, rodadoEntre, type Leitura } from "./quilometragem.ts";
 import { calcularTotais } from "./totais.ts";
@@ -71,6 +72,9 @@ export function resumirSemana(dados: {
   const cobertura = coberturaDoOdometro(leituras, inicio, fim);
   const km = cobertura.medido ? rodadoEntre(leituras, inicio, fim) : null;
   const kmValido = km != null && km > 0 ? km : null;
+  // Médias "pagas" usam só o que já entrou; com pendentes, vem também a conta com o que falta receber.
+  const entregasPagas = receitas.filter((r) => r.status_pagamento === "pago" && contaComoEntrega(r.tipo)).reduce((s, r) => s + r.quantidade, 0);
+  const comAReceber = totais.pendentes > 0 ? totais.recebidos + totais.pendentes : null;
 
   return {
     vazia: receitas.length + despesas.length + entradas.length === 0,
@@ -80,10 +84,37 @@ export function resumirSemana(dados: {
     despesa: despesas.length ? { total: totais.despesas, corre: totais.despesasCorre, pessoal: totais.despesasPessoais } : null,
     sobrou: totais.saldo,
     pendentes: totais.pendentes > 0 ? totais.pendentes : null,
-    entregas: totais.entregas > 0 ? { total: totais.entregas, diasTrabalhados, porDia: divisao(totais.entregas, diasTrabalhados), ganhoPorEntrega: divisao(totais.recebidos, totais.entregas) } : null,
-    km: kmValido != null ? { total: kmValido, ate: cobertura.ate, ganhoPorKm: divisao(totais.recebidos, kmValido) } : null,
+    entregas:
+      totais.entregas > 0
+        ? {
+            total: totais.entregas,
+            aReceber: totais.entregas - entregasPagas,
+            diasTrabalhados,
+            porDia: divisao(totais.entregas, diasTrabalhados),
+            /** Receita do corre paga dividida pelas entregas pagas. */
+            ganhoPorEntrega: divisao(totais.recebidos, entregasPagas),
+            /** Receita do corre paga + a receber, dividida por todas as entregas (só com pendentes). */
+            ganhoComAReceber: comAReceber != null ? divisao(comAReceber, totais.entregas) : null,
+          }
+        : null,
+    km:
+      kmValido != null
+        ? {
+            total: kmValido,
+            ate: cobertura.ate,
+            ganhoPorKm: divisao(totais.recebidos, kmValido),
+            ganhoComAReceber: comAReceber != null ? divisao(comAReceber, kmValido) : null,
+          }
+        : null,
     combustivel:
-      combustivel > 0 ? { total: combustivel, custoPorKm: kmValido ? divisao(combustivel, kmValido) : null, receitaPorReal: divisao(totais.recebidos, combustivel) } : null,
+      combustivel > 0
+        ? {
+            total: combustivel,
+            custoPorKm: kmValido ? divisao(combustivel, kmValido) : null,
+            receitaPorReal: divisao(totais.recebidos, combustivel),
+            receitaComAReceber: comAReceber != null ? divisao(comAReceber, combustivel) : null,
+          }
+        : null,
   };
 }
 

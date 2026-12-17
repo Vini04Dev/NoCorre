@@ -244,7 +244,21 @@ function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
       frase: `Entregas lançadas na semana, pagas ou não, em ${plural(e.diasTrabalhados, "dia trabalhado", "dias trabalhados")}.`,
       detalhes: [
         ...(e.porDia != null ? [{ rotulo: "Média por dia", ajuda: "Contando só os dias com receita do corre", valor: plural(e.porDia, "entrega", "entregas") }] : []),
-        ...(e.ganhoPorEntrega ? [{ rotulo: "Média por entrega", ajuda: "Receita do corre dividida pelas entregas", valor: moeda(e.ganhoPorEntrega) }] : []),
+        ...(e.aReceber > 0
+          ? [{ rotulo: "Entregas a receber", ajuda: "Lançadas como pendentes, ainda não pagas", valor: plural(e.aReceber, "entrega", "entregas") }]
+          : []),
+        ...(e.ganhoPorEntrega
+          ? [
+              {
+                rotulo: "Média por entrega",
+                ajuda: e.ganhoComAReceber != null ? "Receita do corre já paga, dividida pelas entregas pagas" : "Receita do corre dividida pelas entregas",
+                valor: moeda(e.ganhoPorEntrega),
+              },
+            ]
+          : []),
+        ...(e.ganhoComAReceber
+          ? [{ rotulo: "Média contando o que falta receber", ajuda: "Receita paga e a receber, dividida por todas as entregas", valor: moeda(e.ganhoComAReceber) }]
+          : []),
       ],
     });
   }
@@ -259,7 +273,20 @@ function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
       frase: ate
         ? `Rodados até ${ate}, a última vez que você atualizou o km. O resto da semana entra quando atualizar de novo.`
         : "Quanto a moto rodou na semana, pelas atualizações do km.",
-      detalhes: k.ganhoPorKm ? [{ rotulo: "Receita por km", ajuda: "Quanto cada km rodado trouxe de receita do corre", valor: moeda(k.ganhoPorKm) }] : [],
+      detalhes: [
+        ...(k.ganhoPorKm
+          ? [
+              {
+                rotulo: "Receita por km",
+                ajuda: k.ganhoComAReceber != null ? "Quanto cada km rodado trouxe de receita do corre já paga" : "Quanto cada km rodado trouxe de receita do corre",
+                valor: moeda(k.ganhoPorKm),
+              },
+            ]
+          : []),
+        ...(k.ganhoComAReceber
+          ? [{ rotulo: "Por km contando o que falta receber", ajuda: "Receita paga e a receber, dividida pelos km rodados", valor: moeda(k.ganhoComAReceber) }]
+          : []),
+      ],
     });
   }
   if (c) {
@@ -272,7 +299,18 @@ function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
       frase: "Gasto com combustível lançado na semana.",
       detalhes: [
         ...(c.custoPorKm != null ? [{ rotulo: "Custo por km", ajuda: "Quanto de combustível cada km rodado custou", valor: moeda(c.custoPorKm) }] : []),
-        ...(c.receitaPorReal ? [{ rotulo: "Retorno do combustível", ajuda: "Receita do corre para cada R$ 1 de combustível", valor: moeda(c.receitaPorReal) }] : []),
+        ...(c.receitaPorReal
+          ? [
+              {
+                rotulo: "Retorno do combustível",
+                ajuda: c.receitaComAReceber != null ? "Receita do corre já paga para cada R$ 1 de combustível" : "Receita do corre para cada R$ 1 de combustível",
+                valor: moeda(c.receitaPorReal),
+              },
+            ]
+          : []),
+        ...(c.receitaComAReceber
+          ? [{ rotulo: "Retorno contando o que falta receber", ajuda: "Receita paga e a receber para cada R$ 1 de combustível", valor: moeda(c.receitaComAReceber) }]
+          : []),
       ],
     });
   }
