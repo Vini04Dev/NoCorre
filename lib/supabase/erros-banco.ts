@@ -29,6 +29,6 @@ export function traduzirErroBanco(
       return "Algum campo está com um valor inválido.";
     default:
       // Vale para leitura e para gravação: as telas que só buscam dados também caem aqui.
-      return "Não foi possível falar com o servidor. Verifique sua conexão e tente de novo.";
+      return "Algo deu errado. Verifique sua conexão e tente de novo.";
   }
 }
