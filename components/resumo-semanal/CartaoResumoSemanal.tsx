@@ -2,10 +2,21 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { usePlano } from "@/hooks/usePlano";
 import { usePreferencia } from "@/hooks/usePreferencia";
 import { useResumoSemanal } from "@/hooks/useResumoSemanal";
 import { JanelaResumoSemanal, PREFERENCIA_AVISO, preferenciaVisto } from "./JanelaResumoSemanal";
+
+/**
+ * A janela vai direto na casca do app (onde vivem as cores do tema), fora da
+ * tela: no Resumo (telas largas) o botão fica numa coluna sticky, que prende o
+ * z-index dela, e os ícones com filtro do tema escuro, na lista ao lado,
+ * acabavam desenhados por cima.
+ */
+function Janela({ aoFechar }: { aoFechar: () => void }) {
+  return createPortal(<JanelaResumoSemanal aoFechar={aoFechar} />, document.querySelector(".casca-app") ?? document.body);
+}
 
 /**
  * Cartão do Início (Pro): avisa que o resumo da semana passada está pronto e
@@ -41,7 +52,7 @@ export function CartaoResumoSemanal() {
           </span>
         </button>
       )}
-      {aberto && <JanelaResumoSemanal aoFechar={() => setAberto(false)} />}
+      {aberto && <Janela aoFechar={() => setAberto(false)} />}
     </>
   );
 }
@@ -56,7 +67,7 @@ export function BotaoResumoSemanal() {
       <button type="button" onClick={() => setAberto(true)} aria-label="Resumo da semana" title="Resumo da semana" className="p-1">
         <Image src="/icones/calendario-linha.svg" alt="" width={22} height={22} />
       </button>
-      {aberto && <JanelaResumoSemanal aoFechar={() => setAberto(false)} />}
+      {aberto && <Janela aoFechar={() => setAberto(false)} />}
     </>
   );
 }
