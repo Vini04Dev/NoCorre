@@ -14,13 +14,15 @@ export type Filtros = {
   situacoes: Enums<"status_pagamento">[];
   /** Despesas do corre, pessoais ou as duas. Ausente em filtros guardados antes deste campo. */
   gastos?: TipoGasto[];
+  /** Recebidos do corre (receitas), pessoais (outras entradas) ou os dois. Ausente em filtros guardados antes deste campo. */
+  recebidos?: TipoGasto[];
   /** Texto livre da barra de busca (categoria, cliente, descrição ou observação). */
   busca?: string;
 };
 
 export type TipoGasto = "corre" | "pessoal";
 
-export const FILTROS_VAZIOS: Filtros = { categorias: [], clienteId: "", formas: [], situacoes: [], gastos: [], busca: "" };
+export const FILTROS_VAZIOS: Filtros = { categorias: [], clienteId: "", formas: [], situacoes: [], gastos: [], recebidos: [], busca: "" };
 
 /** Quantos filtros do painel estão ligados (a busca aparece à parte, na própria barra). */
 export function quantidadeFiltrosAtivos(filtros: Filtros) {
@@ -29,7 +31,8 @@ export function quantidadeFiltrosAtivos(filtros: Filtros) {
     (filtros.clienteId ? 1 : 0) +
     filtros.formas.length +
     filtros.situacoes.length +
-    (filtros.gastos?.length ?? 0)
+    (filtros.gastos?.length ?? 0) +
+    (filtros.recebidos?.length ?? 0)
   );
 }
 
@@ -45,9 +48,19 @@ function bate(busca: string | undefined, campos: (string | null | undefined)[]) 
   return campos.some((campo) => campo && normalizar(campo).includes(alvo));
 }
 
+/**
+ * Com algum filtro de "do corre"/"pessoal" ligado (de despesa ou de recebido),
+ * cada lançamento só aparece se o seu próprio tipo estiver marcado. Assim
+ * "Recebido pessoal" sozinho mostra só as outras entradas, e somado a
+ * "Despesa pessoal" mostra as duas.
+ */
+function origemPassa(filtros: Filtros, lista: TipoGasto[] | undefined, tipo: TipoGasto) {
+  if (!filtros.gastos?.length && !filtros.recebidos?.length) return true;
+  return Boolean(lista?.includes(tipo));
+}
+
 function receitaPassa(receita: Receita, filtros: Filtros) {
-  // "Do corre" e "pessoal" são da despesa: com esse filtro a receita some.
-  if (filtros.gastos?.length) return false;
+  if (!origemPassa(filtros, filtros.recebidos, "corre")) return false;
   if (filtros.categorias.length && !filtros.categorias.includes(receita.tipo)) return false;
   if (filtros.clienteId && receita.cliente_id !== filtros.clienteId) return false;
   if (filtros.formas.length && !(receita.forma_pagamento && filtros.formas.includes(receita.forma_pagamento))) {
@@ -60,14 +73,15 @@ function receitaPassa(receita: Receita, filtros: Filtros) {
 function despesaPassa(despesa: Despesa, filtros: Filtros) {
   // Despesa não tem cliente, forma de pagamento nem situação: esses filtros a escondem.
   if (filtros.clienteId || filtros.formas.length || filtros.situacoes.length) return false;
-  if (filtros.gastos?.length && !filtros.gastos.includes(despesa.do_corre === false ? "pessoal" : "corre")) return false;
+  if (!origemPassa(filtros, filtros.gastos, despesa.do_corre === false ? "pessoal" : "corre")) return false;
   if (filtros.categorias.length && !filtros.categorias.includes(despesa.tipo)) return false;
   return bate(filtros.busca, [despesa.tipo, despesa.observacao]);
 }
 
 function entradaPassa(entrada: Entrada, filtros: Filtros) {
-  // Outra entrada não tem cliente, pagamento, situação nem é do corre: esses filtros a escondem.
-  if (filtros.clienteId || filtros.formas.length || filtros.situacoes.length || filtros.gastos?.length) return false;
+  // Outra entrada não tem cliente, pagamento nem situação: esses filtros a escondem.
+  if (filtros.clienteId || filtros.formas.length || filtros.situacoes.length) return false;
+  if (!origemPassa(filtros, filtros.recebidos, "pessoal")) return false;
   if (filtros.categorias.length && !filtros.categorias.includes(entrada.tipo)) return false;
   return bate(filtros.busca, [entrada.tipo, entrada.descricao]);
 }
