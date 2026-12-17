@@ -201,7 +201,9 @@ function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
       cor: "text-pendente",
       frase: resumo.pendentes
         ? "Receitas da semana lançadas como pendentes. Ainda não foram pagas e não entram na soma da receita."
-        : "Nenhuma receita pendente nesta semana: tudo o que foi lançado já foi pago.",
+        : resumo.receita
+          ? "Nenhuma receita pendente nesta semana: tudo o que foi lançado já foi pago."
+          : "Nenhuma receita lançada nesta semana.",
       detalhes: [],
     });
   }
@@ -251,13 +253,13 @@ function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
           ? [
               {
                 rotulo: "Média por entrega",
-                ajuda: e.ganhoComAReceber != null ? "Receita do corre já paga, dividida pelas entregas pagas" : "Receita do corre dividida pelas entregas",
+                ajuda: e.ganhoComAReceber != null ? "Valor das entregas já pagas, dividido por elas" : "Valor das entregas dividido por elas",
                 valor: moeda(e.ganhoPorEntrega),
               },
             ]
           : []),
         ...(e.ganhoComAReceber
-          ? [{ rotulo: "Média contando o que falta receber", ajuda: "Receita paga e a receber, dividida por todas as entregas", valor: moeda(e.ganhoComAReceber) }]
+          ? [{ rotulo: "Média contando o que falta receber", ajuda: "Valor das entregas pagas e a receber, dividido por todas", valor: moeda(e.ganhoComAReceber) }]
           : []),
       ],
     });

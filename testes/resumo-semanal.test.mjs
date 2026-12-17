@@ -40,7 +40,7 @@ test("resumo com tudo lançado", () => {
   assert.ok(r.km && r.km.total > 250 && r.km.total < 300);
   assert.equal(r.km.ate, null);
   assert.equal(r.combustivel.receitaPorReal, 5);
-  // Pago e a receber separados: 150 pagos em 15 entregas pagas; 170 em 17 contando os 20 pendentes.
+  // Pago e a receber separados: 150 pagos em 15 entregas pagas; 170 em 17 contando as 2 pendentes.
   assert.equal(r.entregas.aReceber, 2);
   assert.equal(r.entregas.ganhoPorEntrega, 10);
   assert.equal(r.entregas.ganhoComAReceber, 10);
@@ -167,7 +167,7 @@ test("sem pendentes, nenhuma conta com o que falta receber", () => {
   });
   assert.equal(r.entregas.total, 9); // o fixo não é entrega
   assert.equal(r.entregas.aReceber, 0);
-  assert.equal(r.entregas.ganhoPorEntrega, 16.67);
+  assert.equal(r.entregas.ganhoPorEntrega, 10); // o fixo de 60 não entra na média por entrega
   assert.equal(r.entregas.ganhoComAReceber, null);
 });
 
@@ -183,4 +183,24 @@ test("corrida pendente conta como entrega a receber (só o fixo fica de fora)", 
   assert.equal(r.entregas.aReceber, 1);
   assert.equal(r.entregas.ganhoPorEntrega, 10);
   assert.equal(r.entregas.ganhoComAReceber, 11.82);
+});
+
+test("caso da conta teste: fixo pago, entrega e corrida pendentes", () => {
+  const r = resumirSemana({
+    ...vazio,
+    receitas: [
+      { tipo: "Entrega", valor_total: 80, quantidade: 10, status_pagamento: "pago", data_hora: em(7) },
+      { tipo: "Entrega", valor_total: 40, quantidade: 5, status_pagamento: "pendente", data_hora: em(8) },
+      { tipo: "Corrida", valor_total: 25, quantidade: 1, status_pagamento: "pendente", data_hora: em(9) },
+      { tipo: "Fixo", valor_total: 100, quantidade: 1, status_pagamento: "pago", data_hora: em(9) },
+    ],
+    despesas: [{ tipo: "Combustível", valor_total: 50, do_corre: true, data_hora: em(10) }],
+  });
+  assert.equal(r.entregas.total, 16);
+  assert.equal(r.entregas.aReceber, 6);
+  assert.equal(r.entregas.ganhoPorEntrega, 8);
+  assert.equal(r.entregas.ganhoComAReceber, 9.06);
+  // Combustível conta toda a receita do corre, fixo incluído.
+  assert.equal(r.combustivel.receitaPorReal, 3.6);
+  assert.equal(r.combustivel.receitaComAReceber, 4.9);
 });

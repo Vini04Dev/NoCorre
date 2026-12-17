@@ -73,7 +73,13 @@ export function resumirSemana(dados: {
   const km = cobertura.medido ? rodadoEntre(leituras, inicio, fim) : null;
   const kmValido = km != null && km > 0 ? km : null;
   // Médias "pagas" usam só o que já entrou; com pendentes, vem também a conta com o que falta receber.
-  const entregasPagas = receitas.filter((r) => r.status_pagamento === "pago" && contaComoEntrega(r.tipo)).reduce((s, r) => s + r.quantidade, 0);
+  // Só o que é entrega: o fixo do estabelecimento é receita, mas não entra na média por entrega.
+  const deEntrega = receitas.filter((r) => contaComoEntrega(r.tipo));
+  const pagasDeEntrega = deEntrega.filter((r) => r.status_pagamento === "pago");
+  const entregasPagas = pagasDeEntrega.reduce((s, r) => s + r.quantidade, 0);
+  const centavos = (lista: ReceitaSemana[]) => lista.reduce((s, r) => s + Math.round((r.valor_total ?? 0) * 100), 0) / 100;
+  const valorEntregasPagas = centavos(pagasDeEntrega);
+  const valorEntregas = centavos(deEntrega);
   const comAReceber = totais.pendentes > 0 ? totais.recebidos + totais.pendentes : null;
 
   return {
@@ -91,10 +97,10 @@ export function resumirSemana(dados: {
             aReceber: totais.entregas - entregasPagas,
             diasTrabalhados,
             porDia: divisao(totais.entregas, diasTrabalhados),
-            /** Receita do corre paga dividida pelas entregas pagas. */
-            ganhoPorEntrega: divisao(totais.recebidos, entregasPagas),
-            /** Receita do corre paga + a receber, dividida por todas as entregas (só com pendentes). */
-            ganhoComAReceber: comAReceber != null ? divisao(comAReceber, totais.entregas) : null,
+            /** Valor das entregas pagas dividido por elas. */
+            ganhoPorEntrega: divisao(valorEntregasPagas, entregasPagas),
+            /** Valor de todas as entregas, pagas e a receber, dividido por todas (só quando há entrega a receber). */
+            ganhoComAReceber: entregasPagas < totais.entregas ? divisao(valorEntregas, totais.entregas) : null,
           }
         : null,
     km:
