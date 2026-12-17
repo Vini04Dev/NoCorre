@@ -72,3 +72,79 @@ test("km só até a última leitura quando ela cai no meio da semana", () => {
   assert.equal(r.vazia, true);
   assert.equal(r.km.ate.getDate(), 10);
 });
+
+// Casos forçados: dados incompletos, bordas da semana e virada de ano.
+const vazio = { receitas: [], despesas: [], entradas: [], leituras: [], inicio, fim };
+
+test("semana vazia: tudo null, sem dividir por zero", () => {
+  const r = resumirSemana(vazio);
+  assert.equal(r.vazia, true);
+  assert.deepEqual(r.semLancamento, [0, 1, 2, 3, 4, 5, 6]);
+  for (const bloco of ["receita", "despesa", "pendentes", "entregas", "km", "combustivel"]) assert.equal(r[bloco], null, bloco);
+  assert.equal(r.sobrou, 0);
+});
+
+test("tudo pendente: receita zero, a receber cheio, sem média por entrega", () => {
+  const r = resumirSemana({
+    ...vazio,
+    receitas: [{ tipo: "Entrega", valor_total: 80, quantidade: 8, status_pagamento: "pendente", data_hora: em(9) }],
+  });
+  assert.equal(r.receita.total, 0);
+  assert.equal(r.pendentes, 80);
+  assert.equal(r.entregas.total, 8);
+  assert.equal(r.entregas.ganhoPorEntrega, 0);
+});
+
+test("só despesa: falta na semana e nenhum bloco de receita", () => {
+  const r = resumirSemana({ ...vazio, despesas: [{ tipo: "Combustível", valor_total: 50.5, do_corre: true, data_hora: em(11) }] });
+  assert.equal(r.receita, null);
+  assert.equal(r.sobrou, -50.5);
+  assert.equal(r.combustivel.total, 50.5);
+  assert.equal(r.combustivel.custoPorKm, null);
+  assert.equal(r.combustivel.receitaPorReal, 0); // zero: a tela esconde a linha
+});
+
+test("só outra entrada: conta como dia com receita, mas não como dia trabalhado", () => {
+  const r = resumirSemana({ ...vazio, entradas: [{ valor: 850, data_hora: em(10) }] });
+  assert.equal(r.receita.pessoal, 850);
+  assert.equal(r.receita.corre, 0);
+  assert.equal(r.dias[3].receita, true);
+  assert.equal(r.entregas, null);
+});
+
+test("bordas: segunda 00h e domingo 23h59 entram; o que cair fora da semana não marca dia", () => {
+  const r = resumirSemana({
+    ...vazio,
+    despesas: [
+      { tipo: "Peças", valor_total: 1, data_hora: new Date(2026, 11, 7, 0, 0).toISOString() },
+      { tipo: "Peças", valor_total: 1, data_hora: new Date(2026, 11, 13, 23, 59).toISOString() },
+      { tipo: "Peças", valor_total: 1, data_hora: new Date(2026, 11, 14, 0, 0).toISOString() },
+    ],
+  });
+  assert.equal(r.dias[0].despesa, true);
+  assert.equal(r.dias[6].despesa, true);
+  assert.deepEqual(r.semLancamento, [1, 2, 3, 4, 5]);
+});
+
+test("centavos sem erro de ponto flutuante", () => {
+  const r = resumirSemana({
+    ...vazio,
+    receitas: [0.1, 0.2, 0.7].map((v) => ({ tipo: "Gorjeta", valor_total: v, quantidade: 1, status_pagamento: "pago", data_hora: em(8) })),
+  });
+  assert.equal(r.receita.total, 1);
+});
+
+test("virada de ano: semana de 28/12 a 03/01", () => {
+  const s = semanaFechada(1, new Date(2027, 0, 6));
+  assert.equal(chaveDaSemana(s.inicio), "2026-12-28");
+  assert.equal(chaveDaSemana(s.fim), "2027-01-04");
+});
+
+test("odômetro sem leitura na semana ou voltando para trás não gera km", () => {
+  const leituras = [
+    { id: "a", km: 5000, registrado_em: em(8) },
+    { id: "b", km: 4900, registrado_em: em(12) },
+  ];
+  const r = resumirSemana({ ...vazio, leituras });
+  assert.equal(r.km, null);
+});
