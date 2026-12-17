@@ -12,6 +12,7 @@ import { useSaldosCarteiras, useTransferenciasDoPeriodo } from "@/hooks/useCarte
 import { useOrdemPeriodos } from "@/hooks/useOrdemPeriodos";
 import { gravarEstadoDaTela, useEstadoDaTela } from "@/hooks/useEstadoDaTela";
 import { usePreferencia } from "@/hooks/usePreferencia";
+import { TIPOS_ENTRADA } from "@/lib/categorias-padrao";
 import { FILTROS_VAZIOS, type FiltroRapido, type Filtros } from "@/lib/filtros";
 import { useMovimentacoes } from "@/hooks/useMovimentacoes";
 import { Valor } from "@/components/ui/Valor";
@@ -202,7 +203,8 @@ export function ResumoPeriodo() {
                 rotulo="Pessoais"
                 valor={moeda(totais.entradas)}
                 corValor="text-recebido"
-                aoTocar={abrirResumo("todos")}
+                // Outras entradas só aparecem em "todos"; marcar todos os tipos deixa só elas na lista.
+                aoTocar={abrirResumo("todos", { ...FILTROS_VAZIOS, categorias: [...TIPOS_ENTRADA] })}
               />
             </>
           )}
