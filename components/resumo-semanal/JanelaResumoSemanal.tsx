@@ -674,7 +674,8 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 backdrop-blur-[2px] sm:px-6">
       <div role="dialog" aria-modal aria-labelledby="resumo-semana-titulo" className="entrar-janela flex h-full w-full flex-col overflow-hidden bg-fundo sm:h-auto sm:max-h-[90dvh] sm:max-w-[440px] sm:rounded-[20px]">
-        <Faixa className="px-4 pt-[calc(env(safe-area-inset-top)+14px)] pb-4 sm:pt-4">
+        {/* shrink-0: com a lista comprida, a coluna espremia a faixa e cortava o espaço de baixo. */}
+        <Faixa className="shrink-0 px-4 pt-[calc(env(safe-area-inset-top)+14px)] pb-4 sm:pt-4">
           {rotuloSemana}
           <div className="mt-1">{setas(nomeDaSemana(inicio, fim))}</div>
         </Faixa>
@@ -697,7 +698,7 @@ export function JanelaResumoSemanal({ aoFechar }: { aoFechar: () => void }) {
           )}
         </div>
 
-        <footer className="flex flex-col gap-3 border-t border-black/8 bg-fundo px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+14px)]">
+        <footer className="flex shrink-0 flex-col gap-3 border-t border-black/8 bg-fundo px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+14px)]">
           <label className="flex items-center justify-center gap-2 text-[12px] text-cinza-escuro">
             <input type="checkbox" checked={aviso} onChange={(e) => setAviso(e.target.checked)} className="size-4 accent-dourado" />
             Avisar no Início quando o resumo da semana estiver pronto
