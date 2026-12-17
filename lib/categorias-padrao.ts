@@ -10,9 +10,21 @@ export type TipoCategoria = Enums<"tipo_categoria">;
  */
 export const CATEGORIA_FIXO = "Fixo";
 
-/** O lançamento conta como entrega (quantidade) nos totais, metas e relatórios? */
-export function contaComoEntrega(tipo: string) {
+/** Gorjeta é receita do corre, mas não é um serviço feito: não conta como entrega. */
+export const CATEGORIA_GORJETA = "Gorjeta";
+
+/** A receita tem quantidade que importa mostrar (o fixo não tem). */
+export function temQuantidade(tipo: string) {
   return tipo !== CATEGORIA_FIXO;
+}
+
+/**
+ * O lançamento conta como entrega/serviço (quantidade) nos totais, metas e
+ * relatórios? Entrega, corrida e as categorias criadas pela pessoa contam;
+ * fixo e gorjeta não.
+ */
+export function contaComoEntrega(tipo: string) {
+  return tipo !== CATEGORIA_FIXO && tipo !== CATEGORIA_GORJETA;
 }
 
 /** Categoria das despesas que pagam uma conta das Metas; o app preenche sozinho. */
@@ -23,7 +35,7 @@ export const CATEGORIA_CONTAS = "Contas";
  * a tabela `categorias` guarda só as que cada pessoa cria.
  */
 export const CATEGORIAS_PADRAO: Record<TipoCategoria, string[]> = {
-  receita: ["Entrega", "Corrida", "Gorjeta", CATEGORIA_FIXO],
+  receita: ["Entrega", "Corrida", CATEGORIA_GORJETA, CATEGORIA_FIXO],
   // Diária é o que a central cobra do entregador por dia: despesa, não receita.
   despesa: ["Combustível", "Alimentação", "Peças", "EPI", "Diária da central", "Mercado", CATEGORIA_CONTAS],
 };

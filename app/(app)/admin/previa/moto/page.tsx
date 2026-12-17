@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: "Prévia: Saúde da moto | No Corre!"
 /** Modelos para conferir na prévia, inclusive os ainda não liberados. */
 const MODELOS = {
   fan160: { veiculo: "Honda CG 160 Fan", ano: 2026 },
+  fan160_2024: { veiculo: "Honda CG 160 Fan", ano: 2024 },
   titan150: { veiculo: "Honda CG Titan 150", ano: 2006 },
 } as const;
 type Modelo = keyof typeof MODELOS;
@@ -34,7 +35,7 @@ export default async function PreviaMoto({ searchParams }: { searchParams: Promi
   const { veiculos, erro } = await buscarVeiculosUsuarios();
   const aFazer = veiculos.filter((v) => v.situacao === "sem_fotos").sort((a, b) => b.pessoas.length - a.pessoas.length);
   const escolhido = parametros.veiculo ? aFazer.find((v) => v.veiculo === parametros.veiculo && String(v.ano ?? "") === (parametros.ano ?? "")) : undefined;
-  const modelo: Modelo = parametros.modelo === "titan150" ? "titan150" : "fan160";
+  const modelo: Modelo = parametros.modelo && Object.hasOwn(MODELOS, parametros.modelo) ? (parametros.modelo as Modelo) : "fan160";
   const { veiculo, ano } = MODELOS[modelo];
   const pasta = fotosDaMoto(veiculo, ano, true);
   // Quem tem a moto destas fotos (mesmo modelo e ano).

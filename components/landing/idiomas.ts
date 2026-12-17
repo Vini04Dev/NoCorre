@@ -145,7 +145,7 @@ const pt = {
     ],
     criarMinhaConta: "Criar minha conta",
     emBreve: "Em teste",
-    itensPro: ["Tudo do plano grátis", "Carteiras com saldo próprio", "Saúde da moto (trocas por km)", "Temas do app"],
+    itensPro: ["Tudo do plano grátis", "Carteiras com saldo próprio", "Saúde da moto (trocas por km)", "Resumo da semana", "Temas do app"],
     avisaremos: "Sem cobrança: peça acesso pelo app",
   },
   codigo: {
@@ -162,7 +162,7 @@ const pt = {
       {
         pergunta: "O No Corre! é pago?",
         resposta:
-          "Não. Tudo do plano grátis continua gratuito: receitas, despesas, metas, contas do mês e relatórios. O plano Pro (carteiras, saúde da moto e temas) está em fase de testes e, por enquanto, é liberado a pedido, sem cobrança.",
+          "Não. Tudo do plano grátis continua gratuito: receitas, despesas, metas, contas do mês e relatórios. O plano Pro (carteiras, saúde da moto, resumo da semana e temas) está em fase de testes e, por enquanto, é liberado a pedido, sem cobrança.",
       },
       {
         pergunta: "Preciso baixar na loja de aplicativos?",
@@ -333,7 +333,7 @@ const en: Textos = {
     ],
     criarMinhaConta: "Create my account",
     emBreve: "In testing",
-    itensPro: ["Everything in Free", "Wallets with their own balance", "Bike health (service by mileage)", "App themes"],
+    itensPro: ["Everything in Free", "Wallets with their own balance", "Bike health (service by mileage)", "Weekly summary", "App themes"],
     avisaremos: "No charge: request access in the app",
   },
   codigo: {
@@ -350,7 +350,7 @@ const en: Textos = {
       {
         pergunta: "Is No Corre! paid?",
         resposta:
-          "No. Everything in the Free plan stays free: revenue, expenses, goals, monthly bills and reports. The Pro plan (wallets, bike health and themes) is in testing and, for now, is unlocked on request at no charge.",
+          "No. Everything in the Free plan stays free: revenue, expenses, goals, monthly bills and reports. The Pro plan (wallets, bike health, weekly summary and themes) is in testing and, for now, is unlocked on request at no charge.",
       },
       {
         pergunta: "Do I need to download it from an app store?",
@@ -518,7 +518,7 @@ const es: Textos = {
     ],
     criarMinhaConta: "Crear mi cuenta",
     emBreve: "En pruebas",
-    itensPro: ["Todo lo del plan gratis", "Billeteras con saldo propio", "Salud de la moto (cambios por km)", "Temas de la app"],
+    itensPro: ["Todo lo del plan gratis", "Billeteras con saldo propio", "Salud de la moto (cambios por km)", "Resumen semanal", "Temas de la app"],
     avisaremos: "Sin costo: pide acceso en la app",
   },
   codigo: {
@@ -535,7 +535,7 @@ const es: Textos = {
       {
         pergunta: "¿No Corre! es pago?",
         resposta:
-          "No. Todo lo del plan gratis sigue siendo gratuito: ingresos, gastos, metas, cuentas del mes e informes. El plan Pro (billeteras, salud de la moto y temas) está en pruebas y, por ahora, se libera a pedido, sin costo.",
+          "No. Todo lo del plan gratis sigue siendo gratuito: ingresos, gastos, metas, cuentas del mes e informes. El plan Pro (billeteras, salud de la moto, resumen semanal y temas) está en pruebas y, por ahora, se libera a pedido, sin costo.",
       },
       {
         pergunta: "¿Tengo que descargarla de una tienda de apps?",

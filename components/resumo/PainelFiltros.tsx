@@ -97,6 +97,15 @@ export function PainelFiltros({ filtros, aoAplicar, aoFechar }: Props) {
           aoMudar={(categorias) => mudar({ categorias })}
         />
         <Chips
+          rotulo="Tipo de recebido"
+          opcoes={[
+            { valor: "corre", rotulo: "Do corre" },
+            { valor: "pessoal", rotulo: "Pessoal" },
+          ]}
+          marcados={rascunho.recebidos ?? []}
+          aoMudar={(recebidos) => mudar({ recebidos })}
+        />
+        <Chips
           rotulo="Tipo de despesa"
           opcoes={[
             { valor: "corre", rotulo: "Do corre" },

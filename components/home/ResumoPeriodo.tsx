@@ -202,7 +202,7 @@ export function ResumoPeriodo() {
                 rotulo="Pessoais"
                 valor={moeda(totais.entradas)}
                 corValor="text-recebido"
-                aoTocar={abrirResumo("todos")}
+                aoTocar={abrirResumo("todos", { ...FILTROS_VAZIOS, recebidos: ["pessoal"] })}
               />
             </>
           )}

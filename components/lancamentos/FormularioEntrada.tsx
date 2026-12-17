@@ -36,7 +36,18 @@ type Erros = { descricao?: string; valor?: string; data?: string };
  * Vai para a carteira, mas não conta como receita do trabalho nem como entrega,
  * e no saldo, mas não é receita do corre: aparece em Recebidos › Pessoais.
  */
-export function FormularioEntrada({ entrada, origem, dataInicial }: { entrada?: Entrada; origem?: Receita; dataInicial?: string }) {
+export function FormularioEntrada({
+  entrada,
+  origem,
+  dataInicial,
+  topo,
+}: {
+  entrada?: Entrada;
+  origem?: Receita;
+  dataInicial?: string;
+  /** Com `topo` (o "Do corre | Pessoal" da receita nova), a tela vira "Nova receita" e ele faz o papel da explicação. */
+  topo?: React.ReactNode;
+}) {
   const router = useRouter();
   const salvar = useSalvarEntrada();
   const excluir = useExcluirEntrada();
@@ -102,7 +113,7 @@ export function FormularioEntrada({ entrada, origem, dataInicial }: { entrada?: 
     <form onSubmit={enviar} noValidate className="flex min-h-dvh flex-col">
       <div className="flex flex-col gap-3 px-5 pt-[calc(env(safe-area-inset-top)+12px)]">
         <CabecalhoTela
-          titulo={entrada ? "Editar entrada" : origem ? "Mover para outra entrada" : "Outra entrada"}
+          titulo={entrada ? "Editar entrada" : origem ? "Mover para outra entrada" : topo ? "Nova receita" : "Outra entrada"}
           voltarPara={origem ? `/resumo/receita/${origem.id}` : destino}
         />
         {origem ? (
@@ -111,6 +122,8 @@ export function FormularioEntrada({ entrada, origem, dataInicial }: { entrada?: 
             entrada, na mesma carteira. Ela sai das receitas e das entregas e passa a contar como recebido pessoal.
             {origem.status_pagamento === "pendente" && " Ela estava pendente: a entrada conta como dinheiro que já entrou."}
           </p>
+        ) : topo ? (
+          topo
         ) : (
           <p className="-mt-1 text-xs text-cinza-escuro">
             Dinheiro que não vem do corre, como salário, bolsa ou ajuda. Entra na carteira e no saldo como recebido pessoal,
@@ -141,7 +154,7 @@ export function FormularioEntrada({ entrada, origem, dataInicial }: { entrada?: 
 
       <div className="sticky bottom-0 mt-auto flex flex-col gap-2 bg-fundo px-5 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+26px)]">
         <Botao type="submit" disabled={salvar.isPending}>
-          {salvar.isPending || tirarReceita.isPending ? "Salvando..." : entrada ? "Salvar alterações" : origem ? "Mover para outra entrada" : "Salvar entrada"}
+          {salvar.isPending || tirarReceita.isPending ? "Salvando..." : entrada ? "Salvar alterações" : origem ? "Mover para outra entrada" : topo ? "Salvar receita" : "Salvar entrada"}
         </Botao>
         {entrada && (
           <Botao variante="perigo" onClick={() => setConfirmando(true)}>
