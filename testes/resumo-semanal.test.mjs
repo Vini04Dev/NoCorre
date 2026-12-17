@@ -35,15 +35,15 @@ test("resumo com tudo lançado", () => {
   assert.deepEqual(r.despesa, { total: 70, corre: 30, pessoal: 40 });
   assert.equal(r.pendentes, 20);
   assert.deepEqual(r.semLancamento, [4, 5, 6]); // sex, sáb, dom
-  assert.equal(r.entregas.total, 17);
-  assert.equal(r.entregas.diasTrabalhados, 2);
+  assert.equal(r.servicos.total, 17);
+  assert.equal(r.servicos.diasTrabalhados, 2);
   assert.ok(r.km && r.km.total > 250 && r.km.total < 300);
   assert.equal(r.km.ate, null);
   assert.equal(r.combustivel.receitaPorReal, 5);
   // Pago e a receber separados: 150 pagos em 15 entregas pagas; 170 em 17 contando as 2 pendentes.
-  assert.equal(r.entregas.aReceber, 2);
-  assert.equal(r.entregas.ganhoPorEntrega, 10);
-  assert.equal(r.entregas.ganhoComAReceber, 10);
+  assert.equal(r.servicos.aReceber, 2);
+  assert.equal(r.servicos.ganhoPorServico, 10);
+  assert.equal(r.servicos.ganhoComAReceber, 10);
   assert.equal(r.combustivel.receitaComAReceber, 5.67);
   assert.ok(r.km.ganhoComAReceber > r.km.ganhoPorKm);
 });
@@ -86,7 +86,7 @@ test("semana vazia: tudo null, sem dividir por zero", () => {
   const r = resumirSemana(vazio);
   assert.equal(r.vazia, true);
   assert.deepEqual(r.semLancamento, [0, 1, 2, 3, 4, 5, 6]);
-  for (const bloco of ["receita", "despesa", "pendentes", "entregas", "km", "combustivel"]) assert.equal(r[bloco], null, bloco);
+  for (const bloco of ["receita", "despesa", "pendentes", "servicos", "km", "combustivel"]) assert.equal(r[bloco], null, bloco);
   assert.equal(r.sobrou, 0);
 });
 
@@ -97,10 +97,10 @@ test("tudo pendente: sem média paga, só a média contando o que falta receber"
   });
   assert.equal(r.receita.total, 0);
   assert.equal(r.pendentes, 80);
-  assert.equal(r.entregas.total, 8);
-  assert.equal(r.entregas.aReceber, 8);
-  assert.equal(r.entregas.ganhoPorEntrega, null);
-  assert.equal(r.entregas.ganhoComAReceber, 10);
+  assert.equal(r.servicos.total, 8);
+  assert.equal(r.servicos.aReceber, 8);
+  assert.equal(r.servicos.ganhoPorServico, null);
+  assert.equal(r.servicos.ganhoComAReceber, 10);
 });
 
 test("só despesa: falta na semana e nenhum bloco de receita", () => {
@@ -117,7 +117,7 @@ test("só outra entrada: conta como dia com receita, mas não como dia trabalhad
   assert.equal(r.receita.pessoal, 850);
   assert.equal(r.receita.corre, 0);
   assert.equal(r.dias[3].receita, true);
-  assert.equal(r.entregas, null);
+  assert.equal(r.servicos, null);
 });
 
 test("bordas: segunda 00h e domingo 23h59 entram; o que cair fora da semana não marca dia", () => {
@@ -165,10 +165,10 @@ test("sem pendentes, nenhuma conta com o que falta receber", () => {
       { tipo: "Fixo", valor_total: 60, quantidade: 1, status_pagamento: "pago", data_hora: em(9) },
     ],
   });
-  assert.equal(r.entregas.total, 9); // o fixo não é entrega
-  assert.equal(r.entregas.aReceber, 0);
-  assert.equal(r.entregas.ganhoPorEntrega, 10); // o fixo de 60 não entra na média por entrega
-  assert.equal(r.entregas.ganhoComAReceber, null);
+  assert.equal(r.servicos.total, 9); // o fixo não é entrega
+  assert.equal(r.servicos.aReceber, 0);
+  assert.equal(r.servicos.ganhoPorServico, 10); // o fixo de 60 não entra na média por entrega
+  assert.equal(r.servicos.ganhoComAReceber, null);
 });
 
 test("corrida pendente conta como entrega a receber (só o fixo fica de fora)", () => {
@@ -179,10 +179,10 @@ test("corrida pendente conta como entrega a receber (só o fixo fica de fora)", 
       { tipo: "Corrida", valor_total: 30, quantidade: 1, status_pagamento: "pendente", data_hora: em(10) },
     ],
   });
-  assert.equal(r.entregas.total, 11);
-  assert.equal(r.entregas.aReceber, 1);
-  assert.equal(r.entregas.ganhoPorEntrega, 10);
-  assert.equal(r.entregas.ganhoComAReceber, 11.82);
+  assert.equal(r.servicos.total, 11);
+  assert.equal(r.servicos.aReceber, 1);
+  assert.equal(r.servicos.ganhoPorServico, 10);
+  assert.equal(r.servicos.ganhoComAReceber, 11.82);
 });
 
 test("caso da conta teste: fixo pago, entrega e corrida pendentes", () => {
@@ -196,10 +196,10 @@ test("caso da conta teste: fixo pago, entrega e corrida pendentes", () => {
     ],
     despesas: [{ tipo: "Combustível", valor_total: 50, do_corre: true, data_hora: em(10) }],
   });
-  assert.equal(r.entregas.total, 16);
-  assert.equal(r.entregas.aReceber, 6);
-  assert.equal(r.entregas.ganhoPorEntrega, 8);
-  assert.equal(r.entregas.ganhoComAReceber, 9.06);
+  assert.equal(r.servicos.total, 16);
+  assert.equal(r.servicos.aReceber, 6);
+  assert.equal(r.servicos.ganhoPorServico, 8);
+  assert.equal(r.servicos.ganhoComAReceber, 9.06);
   // Combustível conta toda a receita do corre, fixo incluído.
   assert.equal(r.combustivel.receitaPorReal, 3.6);
   assert.equal(r.combustivel.receitaComAReceber, 4.9);
@@ -239,4 +239,35 @@ test("empate no melhor dia fica com o primeiro da semana", () => {
     receitas: [11, 8].map((dia) => ({ tipo: "Entrega", valor_total: 50, quantidade: 5, status_pagamento: "pago", data_hora: em(dia) })),
   });
   assert.deepEqual(r.melhorDia, { dia: 1, valor: 50 }); // terça antes de sexta
+});
+
+test("gorjeta não conta como serviço; entregas e corridas aparecem cada uma com a sua média", () => {
+  const r = resumirSemana({
+    ...vazio,
+    receitas: [
+      { tipo: "Entrega", valor_total: 80, quantidade: 10, status_pagamento: "pago", data_hora: em(7) },
+      { tipo: "Corrida", valor_total: 45, quantidade: 3, status_pagamento: "pago", data_hora: em(8) },
+      { tipo: "Corrida", valor_total: 15, quantidade: 1, status_pagamento: "pendente", data_hora: em(9) },
+      { tipo: "Gorjeta", valor_total: 10, quantidade: 2, status_pagamento: "pago", data_hora: em(9) },
+    ],
+  });
+  assert.equal(r.servicos.total, 14); // 10 entregas + 4 corridas; as 2 gorjetas ficam de fora
+  assert.deepEqual(
+    r.servicos.tipos.map((t) => [t.tipo, t.quantidade, t.mediaPaga]),
+    [["Entrega", 10, 8], ["Corrida", 4, 15]],
+  );
+  assert.equal(r.servicos.aReceber, 1);
+  assert.equal(r.servicos.ganhoPorServico, 9.62); // 125 pagos / 13 pagos
+});
+
+test("só gorjeta e fixo: nenhum bloco de serviços", () => {
+  const r = resumirSemana({
+    ...vazio,
+    receitas: [
+      { tipo: "Gorjeta", valor_total: 10, quantidade: 2, status_pagamento: "pago", data_hora: em(9) },
+      { tipo: "Fixo", valor_total: 100, quantidade: 1, status_pagamento: "pago", data_hora: em(9) },
+    ],
+  });
+  assert.equal(r.servicos, null);
+  assert.equal(r.receita.corre, 110);
 });

@@ -94,13 +94,28 @@ export function resumirSemana(dados: {
   const km = cobertura.medido ? rodadoEntre(leituras, inicio, fim) : null;
   const kmValido = km != null && km > 0 ? km : null;
   // Médias "pagas" usam só o que já entrou; com pendentes, vem também a conta com o que falta receber.
-  // Só o que é entrega: o fixo do estabelecimento é receita, mas não entra na média por entrega.
+  // Só o que é serviço (entrega, corrida, categorias da pessoa): fixo e gorjeta são receita, mas não entram na média.
   const deEntrega = receitas.filter((r) => contaComoEntrega(r.tipo));
   const pagasDeEntrega = deEntrega.filter((r) => r.status_pagamento === "pago");
   const entregasPagas = pagasDeEntrega.reduce((s, r) => s + r.quantidade, 0);
   const centavos = (lista: ReceitaSemana[]) => lista.reduce((s, r) => s + Math.round((r.valor_total ?? 0) * 100), 0) / 100;
   const valorEntregasPagas = centavos(pagasDeEntrega);
   const valorEntregas = centavos(deEntrega);
+  // Cada tipo de serviço à parte (entregas e corridas, para quem faz os dois), do mais feito para o menos.
+  const tipos = [...new Set(deEntrega.map((r) => r.tipo))]
+    .map((tipo) => {
+      const doTipo = deEntrega.filter((r) => r.tipo === tipo);
+      const pagos = doTipo.filter((r) => r.status_pagamento === "pago");
+      const quantidadePaga = pagos.reduce((s, r) => s + r.quantidade, 0);
+      return {
+        tipo,
+        quantidade: doTipo.reduce((s, r) => s + r.quantidade, 0),
+        /** Valor médio de cada um, só com os pagos. */
+        mediaPaga: divisao(centavos(pagos), quantidadePaga),
+      };
+    })
+    .filter((t) => t.quantidade > 0)
+    .sort((a, b) => b.quantidade - a.quantidade);
   const comAReceber = totais.pendentes > 0 ? totais.recebidos + totais.pendentes : null;
 
   // Destaques da receita do corre já paga (regra 1): por categoria, por dia e por cliente.
@@ -132,15 +147,16 @@ export function resumirSemana(dados: {
     despesa: despesas.length ? { total: totais.despesas, corre: totais.despesasCorre, pessoal: totais.despesasPessoais } : null,
     sobrou: totais.saldo,
     pendentes: totais.pendentes > 0 ? totais.pendentes : null,
-    entregas:
+    servicos:
       totais.entregas > 0
         ? {
             total: totais.entregas,
+            tipos,
             aReceber: totais.entregas - entregasPagas,
             diasTrabalhados,
             porDia: divisao(totais.entregas, diasTrabalhados),
-            /** Valor das entregas pagas dividido por elas. */
-            ganhoPorEntrega: divisao(valorEntregasPagas, entregasPagas),
+            /** Valor dos serviços pagos dividido por eles. */
+            ganhoPorServico: divisao(valorEntregasPagas, entregasPagas),
             /** Valor de todas as entregas, pagas e a receber, dividido por todas (só quando há entrega a receber). */
             ganhoComAReceber: entregasPagas < totais.entregas ? divisao(valorEntregas, totais.entregas) : null,
           }

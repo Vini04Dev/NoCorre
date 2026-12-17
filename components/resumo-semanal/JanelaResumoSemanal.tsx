@@ -175,6 +175,19 @@ type ItemDoResumo = {
 
 const plural = (n: number, um: string, varios: string) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${n === 1 ? um : varios}`;
 
+const maiuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+/**
+ * Como chamar o bloco dos serviços: quem só faz entrega vê "Entregas", quem só
+ * faz corrida (mototáxi) vê "Corridas"; com os dois, ou com categoria criada
+ * pela pessoa, vira "Serviços".
+ */
+function nomeDosServicos(tipos: string[]) {
+  if (tipos.length === 1 && tipos[0] === "Entrega") return { titulo: "ENTREGAS", um: "entrega", varios: "entregas", feminino: true };
+  if (tipos.length === 1 && tipos[0] === "Corrida") return { titulo: "CORRIDAS", um: "corrida", varios: "corridas", feminino: true };
+  return { titulo: "SERVIÇOS", um: "serviço", varios: "serviços", feminino: false };
+}
+
 /** O que a quantidade quer dizer em cada categoria de receita (o fixo não tem quantidade que importe). */
 function quantidadeDaCategoria(tipo: string, quantidade: number) {
   const nomes: Record<string, [string, string]> = {
@@ -190,7 +203,7 @@ function quantidadeDaCategoria(tipo: string, quantidade: number) {
 /** Os números do resumo, na ordem da retrospectiva. Cada um só entra quando há dados para ele. */
 function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
   const itens: ItemDoResumo[] = [];
-  const { receita, despesa, entregas: e, km: k, combustivel: c } = resumo;
+  const { receita, despesa, servicos: e, km: k, combustivel: c } = resumo;
   if (receita) {
     itens.push({
       chave: "receita",
@@ -287,29 +300,44 @@ function itensDoResumo(resumo: ResumoDaSemana): ItemDoResumo[] {
     );
   }
   if (e) {
+    const nome = nomeDosServicos(e.tipos.map((t) => t.tipo));
+    // Concordância: "entregas lançadas", "serviços lançados".
+    const f = nome.feminino;
+    const lancados = f ? "lançadas" : "lançados";
+    const pagos = f ? "pagas" : "pagos";
+    const dos = `${f ? "das" : "dos"} ${nome.varios}`;
+    const eles = f ? "elas" : "eles";
     itens.push({
-      chave: "entregas",
+      chave: "servicos",
       icone: "entregas",
-      rotulo: "ENTREGAS",
+      rotulo: nome.titulo,
       valor: e.total,
       formato: inteiro,
-      frase: `Entregas lançadas na semana, pagas ou não, em ${plural(e.diasTrabalhados, "dia trabalhado", "dias trabalhados")}.`,
+      frase: `${maiuscula(nome.varios)} ${lancados} na semana, ${pagos} ou não, em ${plural(e.diasTrabalhados, "dia trabalhado", "dias trabalhados")}.`,
       detalhes: [
-        ...(e.porDia != null ? [{ rotulo: "Média por dia", ajuda: "Contando só os dias com receita do corre", valor: plural(e.porDia, "entrega", "entregas") }] : []),
-        ...(e.aReceber > 0
-          ? [{ rotulo: "Entregas a receber", ajuda: "Lançadas como pendentes, ainda não pagas", valor: plural(e.aReceber, "entrega", "entregas") }]
+        // Quem faz mais de um tipo (entregas e corridas) vê cada um com a sua média.
+        ...(e.tipos.length > 1
+          ? e.tipos.map((t) => ({
+              rotulo: t.tipo,
+              ajuda: t.mediaPaga ? `Média de ${moeda(t.mediaPaga)} cada, pelos já pagos` : "Nenhum pago ainda",
+              valor: quantidadeDaCategoria(t.tipo, t.quantidade),
+            }))
           : []),
-        ...(e.ganhoPorEntrega
+        ...(e.porDia != null ? [{ rotulo: "Média por dia", ajuda: "Contando só os dias com receita do corre", valor: plural(e.porDia, nome.um, nome.varios) }] : []),
+        ...(e.aReceber > 0
+          ? [{ rotulo: `${maiuscula(nome.varios)} a receber`, ajuda: `${maiuscula(lancados)} como pendentes, ainda não ${pagos}`, valor: plural(e.aReceber, nome.um, nome.varios) }]
+          : []),
+        ...(e.ganhoPorServico
           ? [
               {
-                rotulo: "Média por entrega",
-                ajuda: e.ganhoComAReceber != null ? "Valor das entregas já pagas, dividido por elas" : "Valor das entregas dividido por elas",
-                valor: moeda(e.ganhoPorEntrega),
+                rotulo: `Média por ${nome.um}`,
+                ajuda: e.ganhoComAReceber != null ? `Valor ${dos} já ${pagos}, dividido por ${eles}` : `Valor ${dos} dividido por ${eles}`,
+                valor: moeda(e.ganhoPorServico),
               },
             ]
           : []),
         ...(e.ganhoComAReceber
-          ? [{ rotulo: "Média contando o que falta receber", ajuda: "Valor das entregas pagas e a receber, dividido por todas", valor: moeda(e.ganhoComAReceber) }]
+          ? [{ rotulo: "Média contando o que falta receber", ajuda: `Valor ${dos} ${pagos} e a receber, dividido por ${f ? "todas" : "todos"}`, valor: moeda(e.ganhoComAReceber) }]
           : []),
       ],
     });
