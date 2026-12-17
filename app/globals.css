@@ -367,11 +367,11 @@ html[data-enfeite="natal"] .casca-app .natal-folga {
 @keyframes icone-salta {
   0% {
     opacity: 0;
-    transform: scale(0.4) rotate(-12deg);
+    transform: scale(0.4) rotate(-20deg);
   }
   60% {
     opacity: 1;
-    transform: scale(1.12) rotate(4deg);
+    transform: scale(1.25) rotate(7deg);
   }
   100% {
     transform: none;
@@ -396,10 +396,10 @@ html[data-enfeite="natal"] .casca-app .natal-folga {
   animation: entrar-janela 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .icone-salta {
-  animation: icone-salta 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation: icone-salta 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 .anel-pulsa {
-  animation: anel-pulsa 1.6s ease-out 0.5s infinite;
+  animation: anel-pulsa 1.6s ease-out 0.8s infinite;
 }
 .seta-anda {
   animation: seta-anda 1.2s ease-in-out infinite;
